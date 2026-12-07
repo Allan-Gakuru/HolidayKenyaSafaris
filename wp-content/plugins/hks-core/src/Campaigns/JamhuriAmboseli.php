@@ -11,12 +11,14 @@ final class JamhuriAmboseli implements Module {
 
 	private const OPTION = 'hks_jamhuri_amboseli_campaign';
 	private const MARKER = '_hks_jamhuri_amboseli';
+	private const HERO_LINE = 'Wake up beneath Kilimanjaro this Jamhuri.';
 	public const SLUG = 'jamhuri-day-amboseli-safari';
 	public const TRIP_DATES = '11–13 December 2026';
 	public const BOOK_BY = '2026-12-10';
 
 	public function register() {
 		add_action( 'admin_init', array( $this, 'ensure_draft' ) );
+		add_action( 'admin_init', array( $this, 'update_hero_line' ) );
 		foreach ( array( 'hks_linked_tour', 'hks_navigation_mode' ) as $name ) {
 			add_filter( 'acf/prepare_field/name=' . $name, array( $this, 'hide_inapplicable_field' ) );
 		}
@@ -52,7 +54,7 @@ final class JamhuriAmboseli implements Module {
 					'post_title'  => 'Jamhuri Day Amboseli Safari',
 					'meta_input'  => array(
 						self::MARKER => '1',
-						'hks_supporting_copy' => 'Trade Nairobi for elephant country.',
+						'hks_supporting_copy' => self::HERO_LINE,
 						'_hks_supporting_copy' => 'field_hks_campaign_supporting_copy',
 						'hks_campaign_from_price_ksh' => 44500,
 						'_hks_campaign_from_price_ksh' => 'field_hks_campaign_from_price',
@@ -68,6 +70,22 @@ final class JamhuriAmboseli implements Module {
 		} finally {
 			delete_option( self::OPTION . '_lock' );
 		}
+	}
+
+	/** Apply the revised line once to existing campaigns using the original copy. */
+	public function update_hero_line(): void {
+		$revision = 'hks_jamhuri_amboseli_hero_line';
+		$post_id  = (int) get_option( self::OPTION );
+		if ( ! current_user_can( 'manage_options' ) || get_option( $revision ) || ! self::matches( $post_id ) ) {
+			return;
+		}
+
+		$previous = 'Trade Nairobi for elephant country.';
+		if ( $previous === get_post_meta( $post_id, 'hks_supporting_copy', true )
+			&& ! update_post_meta( $post_id, 'hks_supporting_copy', self::HERO_LINE, $previous ) ) {
+			return;
+		}
+		update_option( $revision, true, false );
 	}
 
 	public function hide_inapplicable_field( $field ) {
