@@ -42,7 +42,6 @@ final class AmboseliCampaignPage {
 		$subhead = get_post_meta( $post_id, 'hks_supporting_copy', true );
 		$price = get_post_meta( $post_id, 'hks_campaign_from_price_ksh', true );
 		$offer = AmboseliCampaign::configuration( $post_id );
-		$show_booking = AmboseliCampaign::show_booking_form( $post_id, $offer );
 		$occasion = $offer['occasion'];
 		$deadline = $offer['deadline'];
 		$dates_label = $offer['dates_label'];
@@ -69,9 +68,7 @@ final class AmboseliCampaignPage {
 			<header class="site-header">
 				<div class="shell header-inner">
 					<img class="brand" src="<?php echo esc_url( $logo ); ?>" width="144" height="55" alt="Holiday Kenya Safaris">
-					<?php if ( $show_booking ) : ?>
-						<?php self::book_link( $offer['cta_label'], 'header', 'header-cta' ); ?>
-					<?php endif; ?>
+					<?php self::book_link( $offer['cta_label'], 'header', 'header-cta' ); ?>
 				</div>
 			</header>
 			<main id="main-content" tabindex="-1">
@@ -95,13 +92,11 @@ final class AmboseliCampaignPage {
 							<?php if ( $dates_label ) : ?><p class="trip-dates"><?php echo esc_html( $dates_label ); ?></p><?php endif; ?>
 							<?php if ( $has_price ) : ?><?php self::price( $price ); ?><?php endif; ?>
 							<div class="hero-actions">
-								<?php if ( $show_booking ) : ?><?php self::book_link( $offer['cta_label'], 'hero' ); ?><?php endif; ?>
+								<?php self::book_link( $offer['cta_label'], 'hero' ); ?>
 								<a class="button button-secondary" href="#accommodation">Where will I sleep?</a>
 							</div>
-							<?php if ( $show_booking && $deadline ) : ?>
+							<?php if ( $deadline ) : ?>
 								<p class="deadline">Bookings close <?php self::deadline( $deadline ); ?></p>
-							<?php elseif ( ! $show_booking ) : ?>
-								<p class="deadline">Bookings have closed</p>
 							<?php endif; ?>
 						</div>
 					</div>
@@ -182,7 +177,7 @@ final class AmboseliCampaignPage {
 							<h2 id="offer-title">What your safari includes</h2>
 							<?php if ( $has_price ) : ?><?php self::price( $price ); ?><?php endif; ?>
 							<p class="price-note"><?php if ( $has_price ) : ?>The starting price is for the joining safari. <?php endif; ?>Choose a private safari in the form if you’d prefer a Land Cruiser for your party. We’ll confirm its price separately.</p>
-							<?php if ( $show_booking ) : ?><?php self::book_link( $offer['cta_label'], 'offer' ); ?><?php endif; ?>
+							<?php self::book_link( $offer['cta_label'], 'offer' ); ?>
 						</div>
 						<div class="offer-details">
 							<ul class="inclusions">
@@ -202,21 +197,14 @@ final class AmboseliCampaignPage {
 				<section class="booking-section" aria-labelledby="close-title">
 					<div class="close">
 						<div class="shell close-inner">
-							<?php if ( $show_booking ) : ?>
-								<h2 id="close-title"><?php if ( $deadline ) : ?>Bookings close <?php self::deadline( $deadline ); ?><?php else : ?>Spend <?php echo esc_html( $occasion ); ?> in Amboseli<?php endif; ?></h2>
-								<p>If you’re ready to spend <?php echo esc_html( $occasion ); ?> in Amboseli, start your booking below.</p>
-							<?php else : ?>
-								<h2 id="close-title">Bookings have closed</h2>
-								<?php if ( $dates_label ) : ?><p><?php echo esc_html( $dates_label ); ?> · Nairobi return</p><?php endif; ?>
-							<?php endif; ?>
+							<h2 id="close-title"><?php if ( $deadline ) : ?>Bookings close <?php self::deadline( $deadline ); ?><?php else : ?>Spend <?php echo esc_html( $occasion ); ?> in Amboseli<?php endif; ?></h2>
+							<p>If you’re ready to spend <?php echo esc_html( $occasion ); ?> in Amboseli, start your booking below.</p>
 						</div>
 					</div>
-					<?php if ( $show_booking ) : ?>
-						<div id="booking" class="booking-shell" tabindex="-1">
-							<?php echo QuoteBlock::render( array( 'location' => 'booking' ) ); ?>
-							<noscript><p>Enable JavaScript to review your booking request.</p></noscript>
-						</div>
-					<?php endif; ?>
+					<div id="booking" class="booking-shell" tabindex="-1">
+						<?php echo QuoteBlock::render( array( 'location' => 'booking' ) ); ?>
+						<noscript><p>Enable JavaScript to review your booking request.</p></noscript>
+					</div>
 				</section>
 
 				<section class="section faq" aria-labelledby="faq-title">

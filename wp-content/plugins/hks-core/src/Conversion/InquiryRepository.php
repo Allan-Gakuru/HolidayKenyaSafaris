@@ -239,11 +239,10 @@ final class InquiryRepository {
 	 */
 	private function validate_context( $tour_id, $campaign_id ) {
 		if ( AmboseliCampaign::matches( $campaign_id ) ) {
-			$offer = AmboseliCampaign::configuration( $campaign_id );
-			if ( $tour_id || 'publish' !== get_post_status( $campaign_id ) || ! AmboseliCampaign::accepting_bookings( $offer ) ) {
+			if ( $tour_id || 'publish' !== get_post_status( $campaign_id ) ) {
 				return $this->error( 'campaign', __( 'Bookings aren’t open for this safari.', 'hks-core' ) );
 			}
-			return AmboseliCampaign::booking_context( $campaign_id, $offer );
+			return AmboseliCampaign::booking_context( $campaign_id, AmboseliCampaign::configuration( $campaign_id ) );
 		}
 
 		if ( Tour::POST_TYPE !== get_post_type( $tour_id ) || 'publish' !== get_post_status( $tour_id ) ) {

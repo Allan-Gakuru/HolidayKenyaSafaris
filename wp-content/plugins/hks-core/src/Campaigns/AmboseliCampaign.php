@@ -9,13 +9,17 @@ defined( 'ABSPATH' ) || exit;
 
 final class AmboseliCampaign implements Module {
 	public const CHRISTMAS_SLUG = 'christmas-amboseli-safari';
+	public const NEW_YEARS_SLUG = 'new-years-amboseli-safari';
 	public const DEPARTURE_FIELD = 'hks_amboseli_departure';
 	public const DEADLINE_FIELD = 'hks_amboseli_booking_deadline';
 	private const CHRISTMAS_OPTION = 'hks_christmas_amboseli_campaign';
 	private const CHRISTMAS_MARKER = '_hks_christmas_amboseli';
+	private const NEW_YEARS_OPTION = 'hks_new_years_amboseli_campaign';
+	private const NEW_YEARS_MARKER = '_hks_new_years_amboseli';
 
 	public function register() {
 		add_action( 'admin_init', array( $this, 'ensure_christmas_draft' ) );
+		add_action( 'admin_init', array( $this, 'ensure_new_years_draft' ) );
 		foreach ( array( 'hks_linked_tour', 'hks_navigation_mode' ) as $name ) {
 			add_filter( 'acf/prepare_field/name=' . $name, array( $this, 'hide_inapplicable_field' ) );
 		}
@@ -30,14 +34,29 @@ final class AmboseliCampaign implements Module {
 			self::CHRISTMAS_SLUG,
 			'Christmas Amboseli Safari',
 			'Wake up beneath Kilimanjaro this Christmas.',
-			array(
-				self::DEPARTURE_FIELD => '20261224',
-				'_' . self::DEPARTURE_FIELD => 'field_' . self::DEPARTURE_FIELD,
-				self::DEADLINE_FIELD => '20261220',
-				'_' . self::DEADLINE_FIELD => 'field_' . self::DEADLINE_FIELD,
-				'hks_campaign_from_price_ksh' => 44500,
-				'_hks_campaign_from_price_ksh' => 'field_hks_campaign_from_price',
-			)
+			self::offer_fields( '20261224', '20261220', 44500 )
+		);
+	}
+
+	public function ensure_new_years_draft(): void {
+		self::ensure_draft(
+			self::NEW_YEARS_OPTION,
+			self::NEW_YEARS_MARKER,
+			self::NEW_YEARS_SLUG,
+			'New Year’s Amboseli Safari',
+			'Start the year beneath Kilimanjaro.',
+			self::offer_fields( '20270101', '20261228', 44500 )
+		);
+	}
+
+	private static function offer_fields( string $departure, string $deadline, int $price ): array {
+		return array(
+			self::DEPARTURE_FIELD => $departure,
+			'_' . self::DEPARTURE_FIELD => 'field_' . self::DEPARTURE_FIELD,
+			self::DEADLINE_FIELD => $deadline,
+			'_' . self::DEADLINE_FIELD => 'field_' . self::DEADLINE_FIELD,
+			'hks_campaign_from_price_ksh' => $price,
+			'_hks_campaign_from_price_ksh' => 'field_hks_campaign_from_price',
 		);
 	}
 
@@ -80,27 +99,55 @@ final class AmboseliCampaign implements Module {
 	}
 
 	public static function matches( $post_id ): bool {
-		return JamhuriAmboseli::matches( $post_id ) || self::is_christmas( $post_id );
+		return JamhuriAmboseli::matches( $post_id ) || self::has_editable_dates( $post_id );
+	}
+
+	public static function has_editable_dates( $post_id ): bool {
+		return self::is_christmas( $post_id ) || self::is_new_years( $post_id );
 	}
 
 	public static function is_christmas( $post_id ): bool {
+		return self::has_marker( $post_id, self::CHRISTMAS_MARKER );
+	}
+
+	public static function is_new_years( $post_id ): bool {
+		return self::has_marker( $post_id, self::NEW_YEARS_MARKER );
+	}
+
+	private static function has_marker( $post_id, string $marker ): bool {
 		return $post_id > 0 && Campaign::POST_TYPE === get_post_type( $post_id )
-			&& '1' === get_post_meta( $post_id, self::CHRISTMAS_MARKER, true );
+			&& '1' === get_post_meta( $post_id, $marker, true );
 	}
 
 	public static function configuration( int $post_id ): array {
-		$christmas  = self::is_christmas( $post_id );
-		$departure  = self::date( $christmas ? get_post_meta( $post_id, self::DEPARTURE_FIELD, true ) : JamhuriAmboseli::DEPARTURE );
-		$return     = $departure ? $departure->modify( '+2 days' ) : null;
+		$labels = match ( true ) {
+			self::is_new_years( $post_id ) => array(
+				'occasion'   => 'the New Year',
+				'slug'       => self::NEW_YEARS_SLUG,
+				'cta_label'  => __( 'Book my New Year’s Safari', 'hks-core' ),
+				'form_title' => __( 'Book your New Year’s Safari', 'hks-core' ),
+			),
+			self::is_christmas( $post_id ) => array(
+				'occasion'   => 'Christmas',
+				'slug'       => self::CHRISTMAS_SLUG,
+				'cta_label'  => __( 'Book my Christmas Safari', 'hks-core' ),
+				'form_title' => __( 'Book your Christmas Safari', 'hks-core' ),
+			),
+			default => array(
+				'occasion'   => 'Jamhuri',
+				'slug'       => JamhuriAmboseli::SLUG,
+				'cta_label'  => __( 'Book my Jamhuri Safari', 'hks-core' ),
+				'form_title' => __( 'Book your Jamhuri Safari', 'hks-core' ),
+			),
+		};
+		$editable = JamhuriAmboseli::SLUG !== $labels['slug'];
+		$departure = self::date( $editable ? get_post_meta( $post_id, self::DEPARTURE_FIELD, true ) : JamhuriAmboseli::DEPARTURE );
+		$return = $departure ? $departure->modify( '+2 days' ) : null;
 
-		return array(
-			'occasion'      => $christmas ? 'Christmas' : 'Jamhuri',
-			'slug'          => $christmas ? self::CHRISTMAS_SLUG : JamhuriAmboseli::SLUG,
-			'departure'     => $departure,
-			'deadline'      => self::date( $christmas ? get_post_meta( $post_id, self::DEADLINE_FIELD, true ) : JamhuriAmboseli::BOOK_BY ),
-			'dates_label'   => $return ? self::date_range( $departure, $return ) : '',
-			'cta_label'     => $christmas ? __( 'Book my Christmas Safari', 'hks-core' ) : __( 'Book my Jamhuri Safari', 'hks-core' ),
-			'form_title'    => $christmas ? __( 'Book your Christmas Safari', 'hks-core' ) : __( 'Book your Jamhuri Safari', 'hks-core' ),
+		return $labels + array(
+			'departure'   => $departure,
+			'deadline'    => self::date( $editable ? get_post_meta( $post_id, self::DEADLINE_FIELD, true ) : JamhuriAmboseli::BOOK_BY ),
+			'dates_label' => $return ? self::date_range( $departure, $return ) : '',
 		);
 	}
 
@@ -118,18 +165,6 @@ final class AmboseliCampaign implements Module {
 			return $start->format( 'j' ) . '–' . $end->format( 'j F Y' );
 		}
 		return $start->format( $start->format( 'Y' ) === $end->format( 'Y' ) ? 'j F' : 'j F Y' ) . ' – ' . $end->format( 'j F Y' );
-	}
-
-	public static function accepting_bookings( array $offer ): bool {
-		if ( ! $offer['departure'] ) {
-			return false;
-		}
-		$deadline = $offer['deadline'] ?: $offer['departure']->modify( '-1 day' );
-		return wp_date( 'Y-m-d', null, new \DateTimeZone( 'Africa/Nairobi' ) ) <= $deadline->format( 'Y-m-d' );
-	}
-
-	public static function show_booking_form( int $post_id, array $offer ): bool {
-		return self::accepting_bookings( $offer ) || ( is_preview() && current_user_can( 'edit_post', $post_id ) );
 	}
 
 	/** The REST endpoint and form use the same standalone package identity. */
@@ -189,11 +224,22 @@ final class AmboseliCampaign implements Module {
 		return self::matches( absint( $form_id ) ?: get_the_ID() );
 	}
 
-	public static function christmas_fields(): array {
-		$post_id = (int) get_option( self::CHRISTMAS_OPTION );
+	public static function date_fields(): array {
+		$locations = array();
+		foreach ( array( self::CHRISTMAS_OPTION, self::NEW_YEARS_OPTION ) as $option ) {
+			$post_id = (int) get_option( $option );
+			if ( self::has_editable_dates( $post_id ) ) {
+				$locations[] = array(
+					array( 'param' => 'post', 'operator' => '==', 'value' => (string) $post_id ),
+					array( 'param' => 'post_type', 'operator' => '==', 'value' => Campaign::POST_TYPE ),
+				);
+			}
+		}
+
 		return array(
+			// Retain the group key registered for the original Christmas campaign.
 			'key' => 'group_hks_christmas_amboseli',
-			'title' => __( 'Christmas Amboseli travel dates', 'hks-core' ),
+			'title' => __( 'Amboseli travel dates', 'hks-core' ),
 			'fields' => array(
 				array(
 					'key' => 'field_' . self::DEPARTURE_FIELD,
@@ -211,13 +257,10 @@ final class AmboseliCampaign implements Module {
 					'type' => 'date_picker',
 					'display_format' => 'j F Y',
 					'return_format' => 'Y-m-d',
-					'instructions' => __( 'Optional. Bookings close at the end of this day in Nairobi time. Leave blank to accept requests until the day before departure.', 'hks-core' ),
+					'instructions' => __( 'Optional. The deadline appears on the public page.', 'hks-core' ),
 				),
 			),
-			'location' => array( array(
-				array( 'param' => 'post', 'operator' => '==', 'value' => self::is_christmas( $post_id ) ? (string) $post_id : '0' ),
-				array( 'param' => 'post_type', 'operator' => '==', 'value' => Campaign::POST_TYPE ),
-			) ),
+			'location' => $locations,
 			'show_in_rest' => 1,
 		);
 	}

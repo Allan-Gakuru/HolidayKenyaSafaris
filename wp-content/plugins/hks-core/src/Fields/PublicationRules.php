@@ -260,14 +260,14 @@ final class PublicationRules {
 	}
 
 	private static function validate_amboseli_dates( $values, &$errors, $post_id ): void {
-		if ( ! AmboseliCampaign::is_christmas( $post_id ) ) {
+		if ( ! AmboseliCampaign::has_editable_dates( $post_id ) ) {
 			return;
 		}
 		$departure = AmboseliCampaign::date( self::value( $values, AmboseliCampaign::DEPARTURE_FIELD ) );
 		$deadline_value = self::value( $values, AmboseliCampaign::DEADLINE_FIELD );
 		$deadline = AmboseliCampaign::date( $deadline_value );
 		if ( ! $departure ) {
-			self::add_error( $errors, 'hks_amboseli_departure_required', AmboseliCampaign::DEPARTURE_FIELD, __( 'Enter the confirmed Christmas Amboseli departure date before publishing.', 'hks-core' ) );
+			self::add_error( $errors, 'hks_amboseli_departure_required', AmboseliCampaign::DEPARTURE_FIELD, __( 'Enter the confirmed Amboseli departure date before publishing.', 'hks-core' ) );
 		}
 		if ( self::is_meaningful( $deadline_value ) && ( ! $deadline || ( $departure && $deadline > $departure ) ) ) {
 			self::add_error( $errors, 'hks_amboseli_deadline_invalid', AmboseliCampaign::DEADLINE_FIELD, __( 'Enter a valid booking deadline on or before departure, or leave it blank.', 'hks-core' ) );

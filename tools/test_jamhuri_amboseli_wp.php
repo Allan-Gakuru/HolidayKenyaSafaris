@@ -39,7 +39,7 @@ check_jamhuri( '' === get_post_meta( $campaign, 'hks_linked_tour', true ), 'Camp
 check_jamhuri( 44500 === (int) get_post_meta( $campaign, 'hks_campaign_from_price_ksh', true ), 'The seeded starting price is KSh 44,500.' );
 check_jamhuri( PublicationRules::validate_campaign( array(), array( 'post_title' => 'A regular campaign' ), 0 ), 'A regular Campaign still requires a linked Tour.' );
 
-$test_date = '2026-12-07';
+$test_date = '2026-12-11';
 add_filter( 'wp_date', static function ( $date, $format, $timestamp, $timezone ) use ( &$test_date ) {
 	return 'Y-m-d' === $format && 'Africa/Nairobi' === $timezone->getName() ? $test_date : $date;
 }, 10, 4 );
@@ -84,7 +84,7 @@ try {
 	}
 
 	$result = capture_jamhuri( $payload + array( 'preferred_date' => '22-11-2026' ) );
-	check_jamhuri( 201 === $result->get_status() && $result->get_data()['saved'], 'Valid booking saves against the Campaign alone.' );
+	check_jamhuri( 201 === $result->get_status() && $result->get_data()['saved'], 'The published Jamhuri campaign accepts a valid booking after its advertised deadline.' );
 	$inquiry_id = (int) substr( $result->get_data()['reference'], 4 );
 	check_jamhuri( 'private' === get_post_status( $inquiry_id ), 'Booking is saved privately.' );
 	check_jamhuri( 0 === (int) get_post_meta( $inquiry_id, '_hks_inquiry_tour_id', true ), 'The inquiry stores no Tour.' );
@@ -101,8 +101,6 @@ try {
 	check_jamhuri( 200 === capture_jamhuri( $retry )->get_status(), 'Revised answers save to the same request.' );
 	check_jamhuri( '' === get_post_meta( $inquiry_id, '_hks_inquiry_child_ages', true ), 'Removing the children clears the previous ages.' );
 
-	$test_date = '2026-12-11';
-	check_jamhuri( 422 === capture_jamhuri( $retry )->get_status(), 'Stale forms cannot be used after the Nairobi deadline.' );
 	echo "Jamhuri campaign integration checks passed.\n";
 } finally {
 	if ( $inquiry_id ) {
@@ -123,7 +121,7 @@ $price = get_post_meta( $christmas, 'hks_campaign_from_price_ksh', true );
 check_jamhuri( '24–26 December 2026' === AmboseliCampaign::configuration( $christmas )['dates_label'], 'The draft has the confirmed Christmas trip dates.' );
 check_jamhuri( '2026-12-20' === AmboseliCampaign::configuration( $christmas )['deadline']->format( 'Y-m-d' ), 'The draft has the confirmed deadline.' );
 check_jamhuri( 44500 === (int) $price, 'The draft has the confirmed Christmas starting price.' );
-$test_date = '2026-12-07';
+$test_date = '2026-12-21';
 $inquiry_id = 0;
 $mail = array();
 
@@ -131,7 +129,6 @@ try {
 	update_field( 'field_' . AmboseliCampaign::DEPARTURE_FIELD, '', $christmas );
 	wp_update_post( array( 'ID' => $christmas, 'post_status' => 'publish' ) );
 	check_jamhuri( 'draft' === get_post_status( $christmas ), 'Publication is blocked when a fixed departure is missing.' );
-	check_jamhuri( ! AmboseliCampaign::accepting_bookings( AmboseliCampaign::configuration( $christmas ) ), 'An unknown departure cannot accept bookings.' );
 
 	update_field( 'field_' . AmboseliCampaign::DEPARTURE_FIELD, '20261224', $christmas );
 	update_field( 'field_' . AmboseliCampaign::DEADLINE_FIELD, '20261226', $christmas );
@@ -153,9 +150,8 @@ try {
 			'preferred_date' => '11-12-2026',
 		)
 	);
-	$test_date = '2026-12-20';
 	$result = capture_jamhuri( $christmas_payload );
-	check_jamhuri( 201 === $result->get_status() && $result->get_data()['saved'], 'A Christmas inquiry saves independently.' );
+	check_jamhuri( 201 === $result->get_status() && $result->get_data()['saved'], 'The published Christmas campaign accepts a booking after its advertised deadline.' );
 	check_jamhuri( 'Christmas Amboseli Safari' === $result->get_data()['package_label'], 'Christmas requests return their own package label.' );
 	$inquiry_id = (int) substr( $result->get_data()['reference'], 4 );
 	check_jamhuri( $christmas === (int) get_post_meta( $inquiry_id, '_hks_inquiry_campaign_id', true ), 'The request belongs to Christmas.' );
@@ -164,8 +160,6 @@ try {
 	InquiryNotification::send_saved( $inquiry_id );
 	$body = $mail[0]['message'] ?? '';
 	check_jamhuri( str_contains( $body, 'Christmas Amboseli Safari' ) && str_contains( $body, '24–26 December 2026' ), 'The background email names the Christmas package and dates.' );
-	$test_date = '2026-12-21';
-	check_jamhuri( 422 === capture_jamhuri( $christmas_payload )->get_status(), 'Christmas enforces its own booking deadline.' );
 	echo "Christmas Amboseli integration checks passed.\n";
 } finally {
 	if ( $inquiry_id ) {
@@ -176,4 +170,47 @@ try {
 	update_field( 'field_' . AmboseliCampaign::DEPARTURE_FIELD, $departure, $christmas );
 	update_field( 'field_' . AmboseliCampaign::DEADLINE_FIELD, $deadline, $christmas );
 	update_field( 'field_hks_campaign_from_price', $price, $christmas );
+}
+
+( new AmboseliCampaign() )->ensure_new_years_draft();
+$new_years = (int) get_option( 'hks_new_years_amboseli_campaign' );
+$offer = AmboseliCampaign::configuration( $new_years );
+check_jamhuri( AmboseliCampaign::is_new_years( $new_years ) && ! in_array( $new_years, array( $campaign, $christmas ), true ), 'New Year’s has its own standalone record.' );
+check_jamhuri( 'draft' === get_post_status( $new_years ) && '' === get_post_meta( $new_years, 'hks_linked_tour', true ), 'New Year’s starts as a draft with no linked Tour.' );
+check_jamhuri( '1–3 January 2027' === $offer['dates_label'] && '2026-12-28' === $offer['deadline']->format( 'Y-m-d' ), 'New Year’s has the confirmed dates and deadline across the year boundary.' );
+check_jamhuri( 44500 === (int) get_post_meta( $new_years, 'hks_campaign_from_price_ksh', true ), 'New Year’s starts at KSh 44,500.' );
+$date_group = acf_get_valid_field_group( AmboseliCampaign::date_fields() );
+check_jamhuri( acf_get_field_group_visibility( $date_group, array( 'post_id' => $new_years ) ), 'New Year’s editors can set the departure and deadline.' );
+check_jamhuri( acf_get_field_group_visibility( $date_group, array( 'post_id' => $christmas ) ), 'Christmas editors can still set the departure and deadline.' );
+check_jamhuri( ! acf_get_field_group_visibility( $date_group, array( 'post_id' => $campaign ) ), 'Jamhuri keeps its existing fixed dates.' );
+$inquiry_id = 0;
+$mail = array();
+
+try {
+	wp_update_post( array( 'ID' => $new_years, 'post_status' => 'publish' ) );
+	check_jamhuri( 'publish' === get_post_status( $new_years ), 'New Year’s can publish independently.' );
+	$new_years_payload = array_replace(
+		$payload,
+		array(
+			'campaign_id' => $new_years,
+			'form_token' => FormToken::issue( 0, $new_years ),
+			'request_key' => wp_generate_uuid4(),
+		)
+	);
+	$test_date = '2026-12-29';
+	$result = capture_jamhuri( $new_years_payload );
+	check_jamhuri( 201 === $result->get_status() && $result->get_data()['saved'], 'The published New Year’s campaign accepts a booking after its advertised deadline.' );
+	$inquiry_id = (int) substr( $result->get_data()['reference'], 4 );
+	check_jamhuri( $new_years === (int) get_post_meta( $inquiry_id, '_hks_inquiry_campaign_id', true ), 'New Year’s requests are attributed to their own campaign.' );
+	check_jamhuri( '1–3 January 2027' === get_post_meta( $inquiry_id, '_hks_inquiry_fixed_trip_dates', true ), 'The stored request has the January trip dates.' );
+	InquiryNotification::send_saved( $inquiry_id );
+	$body = $mail[0]['message'] ?? '';
+	check_jamhuri( str_contains( $body, 'New Year’s Amboseli Safari' ) && str_contains( $body, '1–3 January 2027' ), 'The background email names the New Year’s package and dates.' );
+	echo "New Year’s Amboseli integration checks passed.\n";
+} finally {
+	if ( $inquiry_id ) {
+		wp_clear_scheduled_hook( InquiryNotification::CRON_HOOK, array( $inquiry_id ) );
+		wp_delete_post( $inquiry_id, true );
+	}
+	wp_update_post( array( 'ID' => $new_years, 'post_status' => 'draft' ) );
 }

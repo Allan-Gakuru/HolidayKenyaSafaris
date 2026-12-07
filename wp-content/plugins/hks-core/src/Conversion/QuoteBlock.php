@@ -345,8 +345,7 @@ final class QuoteBlock {
 		$post_id   = get_the_ID();
 		$post_type = get_post_type( $post_id );
 		if ( AmboseliCampaign::matches( $post_id ) ) {
-			$offer = AmboseliCampaign::configuration( $post_id );
-			return AmboseliCampaign::show_booking_form( $post_id, $offer ) ? AmboseliCampaign::booking_context( $post_id, $offer ) : null;
+			return AmboseliCampaign::booking_context( $post_id, AmboseliCampaign::configuration( $post_id ) );
 		}
 
 		if ( Tour::POST_TYPE === $post_type ) {

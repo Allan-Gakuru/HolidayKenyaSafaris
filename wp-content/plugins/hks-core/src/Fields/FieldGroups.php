@@ -38,7 +38,7 @@ final class FieldGroups {
 			self::tour_media_group(),
 			self::campaign_public_group(),
 			\HolidayKenyaSafaris\Core\Campaigns\ChristmasCoast::field_group(),
-			\HolidayKenyaSafaris\Core\Campaigns\AmboseliCampaign::christmas_fields(),
+			\HolidayKenyaSafaris\Core\Campaigns\AmboseliCampaign::date_fields(),
 			self::article_public_group(),
 			self::faq_public_group(),
 			self::destination_public_group(),

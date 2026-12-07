@@ -2,7 +2,7 @@
 
 The first administrator visit after deployment creates a standalone Campaign draft in **Tours → Campaigns**. The public path after editorial publication is `/campaigns/jamhuri-day-amboseli-safari/`. The draft has its own package facts and KSh 44,500 starting price. It creates no Tour record. Later editor changes to the title, lead and starting price survive subsequent administrator visits.
 
-The joining safari rate is separate from the private vehicle preference. The form records the party’s choices for the booking team, and the visitor reviews the booking message before sending it by WhatsApp or email. The fixed trip dates and choices appear in the private inquiry and team notification. The page and capture endpoint close on 11 December in Africa/Nairobi time. An existing cached page may still show the previous controls until the cache refreshes, while the endpoint enforces the deadline.
+The joining safari rate is separate from the private vehicle preference. The form records the party’s choices for the booking team, and the visitor reviews the booking message before sending it by WhatsApp or email. The fixed trip dates and choices appear in the private inquiry and team notification. The page displays the 10 December booking deadline and accepts requests while the campaign is published.
 
 The proposed refund guarantee remains an editorial decision. The draft describes the property, room type and price confirmation before payment.
 
