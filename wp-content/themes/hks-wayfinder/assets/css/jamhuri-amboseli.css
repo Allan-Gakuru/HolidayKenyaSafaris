@@ -158,7 +158,7 @@ h3 { font-size: clamp(1.125rem, 1.6vw, 1.35rem); font-weight: 710; letter-spacin
   padding-block: 1.2rem; border-top: 1px solid #cdd5ce;
 }
 .route img { width: 5.5rem; height: 4.75rem; object-fit: cover; border-radius: .25rem; background: #dedfd2; }
-.route time { display: block; margin-bottom: .4rem; color: var(--teal); font-size: .8rem; font-weight: 710; font-variant-numeric: tabular-nums; }
+.route :is(time, .route-day) { display: block; margin-bottom: .4rem; color: var(--teal); font-size: .8rem; font-weight: 710; font-variant-numeric: tabular-nums; }
 .route p, .stay p { margin-top: .5rem; color: var(--muted); font-size: .91rem; }
 .accommodation { background: #fff; }
 .stay-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .8rem 1.5rem; max-width: none; }
@@ -216,23 +216,23 @@ h3 { font-size: clamp(1.125rem, 1.6vw, 1.35rem); font-weight: 710; letter-spacin
   scroll-margin-top: var(--header-height);
 }
 .booking-shell:focus { outline: none; }
-.hks-jamhuri .hks-inquiry--inline .hks-inquiry__panel { padding: 0; max-width: none; border: 0; box-shadow: none; background: white; }
-.hks-jamhuri .hks-inquiry--inline .hks-inquiry__panel h2 { margin: 0 0 .35rem; font-size: clamp(1.75rem, 4.5vw, 2.625rem); }
-.hks-jamhuri .hks-jamhuri-form-dates { margin: 0 0 1.25rem; color: var(--teal); font-weight: 680; }
-.hks-jamhuri .hks-inquiry__form { gap: 1rem; }
-.hks-jamhuri .hks-inquiry__field :is(input, select) { min-height: 3rem; font-size: 1rem; }
-.hks-jamhuri .hks-inquiry__field small { color: var(--muted); }
-.hks-jamhuri .hks-jamhuri-child-ages { min-width: 0; margin: 0; padding: 0; border: 0; }
-.hks-jamhuri .hks-jamhuri-child-ages legend { padding: 0; font-weight: 700; }
-.hks-jamhuri .hks-jamhuri-child-ages p { margin-bottom: .6rem; color: var(--muted); font-size: .8rem; }
-.hks-jamhuri .hks-jamhuri-child-ages .hks-inquiry__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.hks-jamhuri .hks-inquiry--inline .hks-inquiry__submit { color: var(--navy); background: var(--amber); }
-.hks-jamhuri .hks-inquiry--inline .hks-inquiry__submit:hover { background: var(--amber-hover); }
-.hks-jamhuri .hks-inquiry__email {
+.hks-amboseli-campaign .hks-inquiry--inline .hks-inquiry__panel { padding: 0; max-width: none; border: 0; box-shadow: none; background: white; }
+.hks-amboseli-campaign .hks-inquiry--inline .hks-inquiry__panel h2 { margin: 0 0 .35rem; font-size: clamp(1.75rem, 4.5vw, 2.625rem); }
+.hks-amboseli-campaign .hks-amboseli-form-dates { margin: 0 0 1.25rem; color: var(--teal); font-weight: 680; }
+.hks-amboseli-campaign .hks-inquiry__form { gap: 1rem; }
+.hks-amboseli-campaign .hks-inquiry__field :is(input, select) { min-height: 3rem; font-size: 1rem; }
+.hks-amboseli-campaign .hks-inquiry__field small { color: var(--muted); }
+.hks-amboseli-campaign .hks-amboseli-child-ages { min-width: 0; margin: 0; padding: 0; border: 0; }
+.hks-amboseli-campaign .hks-amboseli-child-ages legend { padding: 0; font-weight: 700; }
+.hks-amboseli-campaign .hks-amboseli-child-ages p { margin-bottom: .6rem; color: var(--muted); font-size: .8rem; }
+.hks-amboseli-campaign .hks-amboseli-child-ages .hks-inquiry__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hks-amboseli-campaign .hks-inquiry--inline .hks-inquiry__submit { color: var(--navy); background: var(--amber); }
+.hks-amboseli-campaign .hks-inquiry--inline .hks-inquiry__submit:hover { background: var(--amber-hover); }
+.hks-amboseli-campaign .hks-inquiry__email {
   display: inline-flex; align-items: center; justify-content: center; min-height: 2.875rem;
   margin-top: .65rem; padding: .35rem .85rem; border: 1px solid #82918c; border-radius: .35rem; font-weight: 700;
 }
-.hks-jamhuri [hidden] { display: none !important; }
+.hks-amboseli-campaign [hidden] { display: none !important; }
 
 .faq { background: var(--pale); }
 .faq-list { border-top: 1px solid #cdd5ce; }

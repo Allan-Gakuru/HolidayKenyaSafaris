@@ -9,6 +9,7 @@ if ( ! defined( 'HKS_WEBINAR_TESTING' ) || true !== HKS_WEBINAR_TESTING || 'loca
 	throw new RuntimeException( 'An isolated WordPress fixture is required.' );
 }
 
+use HolidayKenyaSafaris\Core\Campaigns\AmboseliCampaign;
 use HolidayKenyaSafaris\Core\Campaigns\JamhuriAmboseli;
 use HolidayKenyaSafaris\Core\Conversion\FormToken;
 use HolidayKenyaSafaris\Core\Conversion\InquiryNotification;
@@ -109,4 +110,70 @@ try {
 		wp_delete_post( $inquiry_id, true );
 	}
 	wp_update_post( array( 'ID' => $campaign, 'post_status' => 'draft' ) );
+}
+
+( new AmboseliCampaign() )->ensure_christmas_draft();
+$christmas = (int) get_option( 'hks_christmas_amboseli_campaign' );
+check_jamhuri( AmboseliCampaign::is_christmas( $christmas ) && $campaign !== $christmas, 'Christmas has a separate standalone record.' );
+check_jamhuri( 'draft' === get_post_status( $christmas ) && '' === get_post_meta( $christmas, 'hks_linked_tour', true ), 'Christmas starts as a separate draft with no linked Tour.' );
+
+$departure = get_post_meta( $christmas, AmboseliCampaign::DEPARTURE_FIELD, true );
+$deadline = get_post_meta( $christmas, AmboseliCampaign::DEADLINE_FIELD, true );
+$price = get_post_meta( $christmas, 'hks_campaign_from_price_ksh', true );
+check_jamhuri( '24–26 December 2026' === AmboseliCampaign::configuration( $christmas )['dates_label'], 'The draft has the confirmed Christmas trip dates.' );
+check_jamhuri( '2026-12-20' === AmboseliCampaign::configuration( $christmas )['deadline']->format( 'Y-m-d' ), 'The draft has the confirmed deadline.' );
+check_jamhuri( 44500 === (int) $price, 'The draft has the confirmed Christmas starting price.' );
+$test_date = '2026-12-07';
+$inquiry_id = 0;
+$mail = array();
+
+try {
+	update_field( 'field_' . AmboseliCampaign::DEPARTURE_FIELD, '', $christmas );
+	wp_update_post( array( 'ID' => $christmas, 'post_status' => 'publish' ) );
+	check_jamhuri( 'draft' === get_post_status( $christmas ), 'Publication is blocked when a fixed departure is missing.' );
+	check_jamhuri( ! AmboseliCampaign::accepting_bookings( AmboseliCampaign::configuration( $christmas ) ), 'An unknown departure cannot accept bookings.' );
+
+	update_field( 'field_' . AmboseliCampaign::DEPARTURE_FIELD, '20261224', $christmas );
+	update_field( 'field_' . AmboseliCampaign::DEADLINE_FIELD, '20261226', $christmas );
+	wp_update_post( array( 'ID' => $christmas, 'post_status' => 'publish' ) );
+	check_jamhuri( 'draft' === get_post_status( $christmas ), 'A deadline after departure blocks publication.' );
+
+	update_field( 'field_' . AmboseliCampaign::DEADLINE_FIELD, $deadline, $christmas );
+	update_field( 'field_hks_campaign_from_price', 47100, $christmas );
+	wp_update_post( array( 'ID' => $christmas, 'post_status' => 'publish' ) );
+	check_jamhuri( 'publish' === get_post_status( $christmas ), 'Christmas can publish with its own dates and no Tour.' );
+	check_jamhuri( 44500 === (int) get_post_meta( $campaign, 'hks_campaign_from_price_ksh', true ), 'Christmas price edits leave the Jamhuri price alone.' );
+
+	$christmas_payload = array_replace(
+		$payload,
+		array(
+			'campaign_id' => $christmas,
+			'form_token' => FormToken::issue( 0, $christmas ),
+			'request_key' => wp_generate_uuid4(),
+			'preferred_date' => '11-12-2026',
+		)
+	);
+	$test_date = '2026-12-20';
+	$result = capture_jamhuri( $christmas_payload );
+	check_jamhuri( 201 === $result->get_status() && $result->get_data()['saved'], 'A Christmas inquiry saves independently.' );
+	check_jamhuri( 'Christmas Amboseli Safari' === $result->get_data()['package_label'], 'Christmas requests return their own package label.' );
+	$inquiry_id = (int) substr( $result->get_data()['reference'], 4 );
+	check_jamhuri( $christmas === (int) get_post_meta( $inquiry_id, '_hks_inquiry_campaign_id', true ), 'The request belongs to Christmas.' );
+	check_jamhuri( '24–26 December 2026' === get_post_meta( $inquiry_id, '_hks_inquiry_fixed_trip_dates', true ), 'The server records the Christmas dates instead of a posted preference.' );
+	check_jamhuri( 'Kibo Safari Camp' === get_post_meta( $inquiry_id, '_hks_inquiry_accommodation_preference', true ), 'Christmas records the same accommodation choices.' );
+	InquiryNotification::send_saved( $inquiry_id );
+	$body = $mail[0]['message'] ?? '';
+	check_jamhuri( str_contains( $body, 'Christmas Amboseli Safari' ) && str_contains( $body, '24–26 December 2026' ), 'The background email names the Christmas package and dates.' );
+	$test_date = '2026-12-21';
+	check_jamhuri( 422 === capture_jamhuri( $christmas_payload )->get_status(), 'Christmas enforces its own booking deadline.' );
+	echo "Christmas Amboseli integration checks passed.\n";
+} finally {
+	if ( $inquiry_id ) {
+		wp_clear_scheduled_hook( InquiryNotification::CRON_HOOK, array( $inquiry_id ) );
+		wp_delete_post( $inquiry_id, true );
+	}
+	wp_update_post( array( 'ID' => $christmas, 'post_status' => 'draft' ) );
+	update_field( 'field_' . AmboseliCampaign::DEPARTURE_FIELD, $departure, $christmas );
+	update_field( 'field_' . AmboseliCampaign::DEADLINE_FIELD, $deadline, $christmas );
+	update_field( 'field_hks_campaign_from_price', $price, $christmas );
 }

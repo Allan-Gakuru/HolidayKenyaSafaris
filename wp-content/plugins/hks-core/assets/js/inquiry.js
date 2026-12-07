@@ -409,11 +409,11 @@
 
 	function buildMessage(form, packageLabel, reference, context) {
 		const data = new FormData(form);
-		if (context.jamhuriDates) {
+		if (context.amboseliDates) {
 			const ages = data.getAll('child_ages[]').map((age) => safeText(age, 2));
 			const childCount = safeText(data.get('children'), 2);
 			return [
-				'Hi Holiday Kenya Safaris, I’d like to book the ' + packageLabel + ' for ' + context.jamhuriDates + '.',
+				'Hi Holiday Kenya Safaris, I’d like to book the ' + packageLabel + ' for ' + context.amboseliDates + '.',
 				'',
 				'Travellers: ' + safeText(data.get('travelers'), 2) + '.',
 				...(childCount ? ['Children: ' + childCount + (ages.length ? ' (ages ' + ages.join(', ') + ').' : '.')] : []),
@@ -502,7 +502,7 @@
 			payload.travelers = Number(data.get('adults')) + Number(data.get('children'));
 			payload.family_activities = safeText(data.get('family_activities'), 300);
 		}
-		if (root.dataset.hksJamhuriDates) {
+		if ((root.dataset.hksAmboseliDates ?? root.dataset.hksJamhuriDates) !== undefined) {
 			payload.child_ages = data.getAll('child_ages[]');
 		}
 
@@ -511,6 +511,7 @@
 
 	function init(root) {
 		const inline = root.hasAttribute('data-hks-inquiry-inline');
+		const amboseliDates = root.dataset.hksAmboseliDates ?? root.dataset.hksJamhuriDates;
 		const trigger = root.querySelector('[data-hks-inquiry-open]');
 		const dialog = root.querySelector('[data-hks-inquiry-dialog]');
 		const close = root.querySelector('[data-hks-inquiry-close]');
@@ -538,11 +539,11 @@
 		const packageLabel = root.querySelector('[data-hks-package-label]');
 		const sourceAttribution = attribution();
 		let formStarted = false;
-		if (root.dataset.hksJamhuriDates) {
+		if (amboseliDates !== undefined) {
 			track(root, 'package_view');
-			document.querySelectorAll('[data-hks-jamhuri-book]').forEach((link) => {
+			document.querySelectorAll('[data-hks-amboseli-book], [data-hks-jamhuri-book]').forEach((link) => {
 				link.addEventListener('click', () => {
-					root.dataset.ctaLocation = link.dataset.hksJamhuriBook;
+					root.dataset.ctaLocation = link.dataset.hksAmboseliBook ?? link.dataset.hksJamhuriBook;
 					track(root, 'quote_cta_click');
 					track(root, 'quote_form_open');
 				});
@@ -648,7 +649,7 @@
 			}
 
 			const submit = form.querySelector('button[type="submit"]');
-			if (inline && !root.dataset.hksJamhuriDates) track(root, 'quote_cta_click');
+			if (inline && amboseliDates === undefined) track(root, 'quote_cta_click');
 			submit.disabled = true;
 			status.textContent = 'Saving your request…';
 
@@ -672,13 +673,13 @@
 				const reviewedReference = safeText(result.reference, 30);
 				const reviewedMessage = buildMessage(form, reviewedPackage, reviewedReference, {
 					pageType: root.dataset.pageType,
-					jamhuriDates: safeText(root.dataset.hksJamhuriDates, 80),
+					amboseliDates: safeText(amboseliDates, 80),
 					christmasCoast: root.dataset.hksChristmasCoast === 'true'
 				});
 				message.textContent = reviewedMessage;
 				reference.textContent = reviewedReference;
 				launch.href = 'https://wa.me/' + root.dataset.whatsappNumber + '?text=' + encodeURIComponent(reviewedMessage);
-				if (emailLaunch) emailLaunch.href = 'mailto:info@holidaykenyasafaris.ke?subject=' + encodeURIComponent('Jamhuri safari booking request ' + reviewedReference) + '&body=' + encodeURIComponent(reviewedMessage);
+				if (emailLaunch) emailLaunch.href = 'mailto:info@holidaykenyasafaris.ke?subject=' + encodeURIComponent(reviewedPackage + ' booking request ' + reviewedReference) + '&body=' + encodeURIComponent(reviewedMessage);
 				formStep.hidden = true;
 				reviewStep.hidden = false;
 				reviewStep.setAttribute('tabindex', '-1');

@@ -8,7 +8,7 @@
 namespace HolidayKenyaSafaris\Core\Conversion;
 
 use HolidayKenyaSafaris\Core\Campaigns\ChristmasCoast;
-use HolidayKenyaSafaris\Core\Campaigns\JamhuriAmboseli;
+use HolidayKenyaSafaris\Core\Campaigns\AmboseliCampaign;
 use HolidayKenyaSafaris\Core\Content\PostTypes\Campaign;
 use HolidayKenyaSafaris\Core\Content\PostTypes\Tour;
 
@@ -44,8 +44,8 @@ final class QuoteBlock {
 
 		$instance_id = wp_unique_id( 'hks-inquiry-' );
 		$christmas   = ChristmasCoast::matches( $context['campaign_id'] );
-		$jamhuri     = isset( $context['fixed_trip_dates'] );
-		$inline      = $is_group_context || $jamhuri;
+		$amboseli     = isset( $context['fixed_trip_dates'] );
+		$inline      = $is_group_context || $amboseli;
 		$location    = sanitize_key( $attributes['location'] ?? 'content' );
 		$label       = sanitize_text_field( $attributes['label'] ?? '' );
 
@@ -60,7 +60,7 @@ final class QuoteBlock {
 			data-hks-inquiry
 			<?php if ( $inline ) : ?>data-hks-inquiry-inline<?php endif; ?>
 			<?php if ( $is_group_context ) : ?>data-hks-group-travel<?php endif; ?>
-			<?php if ( $jamhuri ) : ?>data-hks-jamhuri-dates="<?php echo esc_attr( $context['fixed_trip_dates'] ); ?>"<?php endif; ?>
+			<?php if ( $amboseli ) : ?>data-hks-amboseli-dates="<?php echo esc_attr( $context['fixed_trip_dates'] ); ?>"<?php endif; ?>
 			data-capture-endpoint="<?php echo esc_url( rest_url( InquiryRepository::REST_NAMESPACE . '/inquiries' ) ); ?>"
 			data-launch-endpoint="<?php echo esc_url( rest_url( InquiryRepository::REST_NAMESPACE . '/inquiries/' ) ); ?>"
 			data-whatsapp-number="<?php echo esc_attr( self::WHATSAPP_NUMBER ); ?>"
@@ -89,9 +89,9 @@ final class QuoteBlock {
 					<?php endif; ?>
 
 					<div data-hks-form-step>
-						<?php if ( $jamhuri ) : ?>
-							<h2 id="<?php echo esc_attr( $instance_id ); ?>-title"><?php esc_html_e( 'Book your Jamhuri Safari', 'hks-core' ); ?></h2>
-							<p class="hks-inquiry__intro hks-jamhuri-form-dates"><?php echo esc_html( $context['fixed_trip_dates'] ); ?> · <?php esc_html_e( 'Nairobi return', 'hks-core' ); ?></p>
+						<?php if ( $amboseli ) : ?>
+							<h2 id="<?php echo esc_attr( $instance_id ); ?>-title"><?php echo esc_html( $context['form_title'] ); ?></h2>
+							<p class="hks-inquiry__intro hks-amboseli-form-dates"><?php if ( $context['fixed_trip_dates'] ) : ?><?php echo esc_html( $context['fixed_trip_dates'] ); ?> · <?php endif; ?><?php esc_html_e( 'Nairobi return', 'hks-core' ); ?></p>
 						<?php elseif ( $is_group_context ) : ?>
 							<p class="hks-inquiry__eyebrow"><?php esc_html_e( 'Your group trip', 'hks-core' ); ?></p>
 							<h2 id="<?php echo esc_attr( $instance_id ); ?>-title"><?php esc_html_e( 'Build one useful request', 'hks-core' ); ?></h2>
@@ -102,7 +102,7 @@ final class QuoteBlock {
 						<p class="hks-inquiry__intro"><?php esc_html_e( 'Add the essentials below. You can check the full request before opening WhatsApp to send it.', 'hks-core' ); ?></p>
 						<?php endif; ?>
 
-						<form class="hks-inquiry__form" data-hks-inquiry-form <?php if ( $jamhuri ) : ?>method="post"<?php endif; ?> novalidate>
+						<form class="hks-inquiry__form" data-hks-inquiry-form <?php if ( $amboseli ) : ?>method="post"<?php endif; ?> novalidate>
 							<input type="hidden" name="tour_id" value="<?php echo esc_attr( $context['tour_id'] ); ?>">
 							<input type="hidden" name="campaign_id" value="<?php echo esc_attr( $context['campaign_id'] ); ?>">
 							<input type="hidden" name="form_token" value="<?php echo esc_attr( $is_group_context ? '' : FormToken::issue( $context['tour_id'], $context['campaign_id'] ) ); ?>">
@@ -118,7 +118,7 @@ final class QuoteBlock {
 								<?php self::group_fields( $instance_id, $context['destinations'], $context['tours'] ); ?>
 							<?php endif; ?>
 
-							<div class="hks-inquiry__package" aria-label="<?php esc_attr_e( 'Selected package', 'hks-core' ); ?>" <?php if ( $jamhuri ) : ?>hidden<?php endif; ?>>
+							<div class="hks-inquiry__package" aria-label="<?php esc_attr_e( 'Selected package', 'hks-core' ); ?>" <?php if ( $amboseli ) : ?>hidden<?php endif; ?>>
 								<span><?php echo esc_html( $is_group_context ? __( 'Selected tour', 'hks-core' ) : __( 'Your trip', 'hks-core' ) ); ?></span>
 								<strong data-hks-package-label><?php echo esc_html( $context['package_label'] ); ?></strong>
 							</div>
@@ -127,7 +127,7 @@ final class QuoteBlock {
 								<?php self::text_input( $instance_id, 'name', __( 'Your name', 'hks-core' ), 'text', 'name', true ); ?>
 								<?php self::text_input( $instance_id, 'phone', __( 'Phone number', 'hks-core' ), 'tel', 'tel', true, __( 'e.g. 0722 000 000', 'hks-core' ) ); ?>
 								<?php self::text_input( $instance_id, 'email', __( 'Email address', 'hks-core' ), 'email', 'email', true, __( 'e.g. you@example.com', 'hks-core' ), '', '', '254' ); ?>
-								<?php if ( ! $christmas && ! $jamhuri ) : ?>
+								<?php if ( ! $christmas && ! $amboseli ) : ?>
 								<div class="hks-inquiry__field hks-inquiry__date" data-hks-date>
 									<label for="<?php echo esc_attr( $instance_id ); ?>-preferred_date"><?php esc_html_e( 'Preferred travel date (required)', 'hks-core' ); ?></label>
 									<div class="hks-inquiry__date-control">
@@ -141,7 +141,7 @@ final class QuoteBlock {
 								<?php if ( $christmas ) : ?>
 									<?php self::text_input( $instance_id, 'adults', __( 'Number of adults', 'hks-core' ), 'number', 'off', true, '', '1', '99' ); ?>
 									<?php self::text_input( $instance_id, 'children', __( 'Number of children (under 13)', 'hks-core' ), 'number', 'off', true, __( '0 if none', 'hks-core' ), '0', '99' ); ?>
-								<?php elseif ( $jamhuri ) : ?>
+								<?php elseif ( $amboseli ) : ?>
 									<?php self::text_input( $instance_id, 'travelers', __( 'Total travellers (adults and children)', 'hks-core' ), 'number', 'off', true, '', '1', '99' ); ?>
 									<?php self::text_input( $instance_id, 'children', __( 'Number of children (optional)', 'hks-core' ), 'number', 'off', false, '', '0', '99' ); ?>
 								<?php else : ?>
@@ -149,15 +149,21 @@ final class QuoteBlock {
 								<?php endif; ?>
 							</div>
 
-							<?php if ( $jamhuri ) : ?>
-								<fieldset class="hks-jamhuri-child-ages" data-hks-child-ages hidden disabled>
+							<?php if ( $amboseli ) : ?>
+								<fieldset class="hks-amboseli-child-ages" data-hks-child-ages hidden disabled>
 									<legend><?php esc_html_e( 'Ages of the children', 'hks-core' ); ?></legend>
-									<p id="<?php echo esc_attr( $instance_id ); ?>-age-hint"><?php esc_html_e( 'Enter their ages on 11 December. Use 0 for a child under one.', 'hks-core' ); ?></p>
+									<p id="<?php echo esc_attr( $instance_id ); ?>-age-hint"><?php
+										echo esc_html( $context['departure_label'] ? sprintf(
+											/* translators: %s: campaign departure date. */
+											__( 'Enter their ages on %s. Use 0 for a child under one.', 'hks-core' ),
+											$context['departure_label']
+										) : __( 'Enter their ages on the departure date. Use 0 for a child under one.', 'hks-core' ) );
+										?></p>
 									<div class="hks-inquiry__grid" data-hks-age-fields></div>
 								</fieldset>
 								<div class="hks-inquiry__grid">
-									<?php self::select_input( $instance_id, 'accommodation_preference', __( 'Choose your accommodation', 'hks-core' ), JamhuriAmboseli::accommodations(), true ); ?>
-									<?php self::select_input( $instance_id, 'vehicle_preference', __( 'Which safari would you prefer?', 'hks-core' ), JamhuriAmboseli::safari_types(), true, __( '(Joining is shared. Private is for your party.)', 'hks-core' ) ); ?>
+									<?php self::select_input( $instance_id, 'accommodation_preference', __( 'Choose your accommodation', 'hks-core' ), AmboseliCampaign::accommodations(), true ); ?>
+									<?php self::select_input( $instance_id, 'vehicle_preference', __( 'Which safari would you prefer?', 'hks-core' ), AmboseliCampaign::safari_types(), true, __( '(Joining is shared. Private is for your party.)', 'hks-core' ) ); ?>
 								</div>
 							<?php elseif ( $christmas ) : ?>
 								<div class="hks-inquiry__field">
@@ -168,16 +174,16 @@ final class QuoteBlock {
 							<?php endif; ?>
 							<?php self::optional_fields( $instance_id, $christmas ? array_diff( $context['optional_questions'], array( 'adults_children' ) ) : $context['optional_questions'] ); ?>
 
-							<?php if ( ! $jamhuri ) : ?>
+							<?php if ( ! $amboseli ) : ?>
 								<p class="hks-inquiry__save-note"><?php esc_html_e( 'Backed by over 20 years of Ashford Tours and Travels’ experience, Holiday Kenya Safaris offers thoughtfully planned tours for Kenyans.', 'hks-core' ); ?></p>
 							<?php endif; ?>
 							<p class="hks-inquiry__status" data-hks-inquiry-status role="status" aria-live="polite"></p>
-							<button class="hks-inquiry__submit" type="submit"><?php echo esc_html( $jamhuri ? __( 'Review my booking request', 'hks-core' ) : ( $is_group_context ? __( 'Review group quote request', 'hks-core' ) : __( 'Review quote request', 'hks-core' ) ) ); ?></button>
+							<button class="hks-inquiry__submit" type="submit"><?php echo esc_html( $amboseli ? __( 'Review my booking request', 'hks-core' ) : ( $is_group_context ? __( 'Review group quote request', 'hks-core' ) : __( 'Review quote request', 'hks-core' ) ) ); ?></button>
 						</form>
 					</div>
 
 					<div class="hks-inquiry__review" data-hks-review-step hidden>
-						<?php if ( $jamhuri ) : ?>
+						<?php if ( $amboseli ) : ?>
 							<h2><?php esc_html_e( 'Review your booking request', 'hks-core' ); ?></h2>
 							<p><?php esc_html_e( 'Check your message, then send your request by WhatsApp or email.', 'hks-core' ); ?></p>
 						<?php else : ?>
@@ -193,7 +199,7 @@ final class QuoteBlock {
 							<pre class="hks-inquiry__message" data-hks-message tabindex="0"></pre>
 						</div>
 						<a class="hks-inquiry__launch" data-hks-whatsapp-launch href="#" target="_blank" rel="noopener noreferrer"><svg width="24" height="24" fill="currentColor" focusable="false" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-1.76-.88-2.91-1.57-4.07-3.56-.31-.53.31-.49.88-1.63.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49 1.88.81 2.62.88 3.56.74.57-.09 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35ZM12.05 21.8h-.01a9.9 9.9 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26C2.16 6.45 6.6 2 12.06 2a9.83 9.83 0 0 1 9.89 9.9c0 5.45-4.44 9.9-9.9 9.9Zm8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.9 11.9 0 0 0 5.69 1.45c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.23-6.16-3.48-8.41Z"></path></svg><span><?php esc_html_e( 'Send inquiry on Whatsapp', 'hks-core' ); ?></span></a>
-						<?php if ( $jamhuri ) : ?>
+						<?php if ( $amboseli ) : ?>
 							<a class="hks-inquiry__email" data-hks-email-launch href="#"><?php esc_html_e( 'Send by email', 'hks-core' ); ?></a>
 						<?php endif; ?>
 					</div>
@@ -338,8 +344,9 @@ final class QuoteBlock {
 	private static function context() {
 		$post_id   = get_the_ID();
 		$post_type = get_post_type( $post_id );
-		if ( JamhuriAmboseli::matches( $post_id ) ) {
-			return JamhuriAmboseli::accepting_bookings() ? JamhuriAmboseli::booking_context( $post_id ) : null;
+		if ( AmboseliCampaign::matches( $post_id ) ) {
+			$offer = AmboseliCampaign::configuration( $post_id );
+			return AmboseliCampaign::show_booking_form( $post_id, $offer ) ? AmboseliCampaign::booking_context( $post_id, $offer ) : null;
 		}
 
 		if ( Tour::POST_TYPE === $post_type ) {

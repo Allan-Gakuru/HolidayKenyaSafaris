@@ -141,6 +141,7 @@ final class Plugin {
 				WebinarModule::class,
 				\HolidayKenyaSafaris\Core\Campaigns\ChristmasCoast::class,
 				\HolidayKenyaSafaris\Core\Campaigns\JamhuriAmboseli::class,
+				\HolidayKenyaSafaris\Core\Campaigns\AmboseliCampaign::class,
 			)
 		);
 

@@ -8,7 +8,7 @@
 namespace HolidayKenyaSafaris\Core\Conversion;
 
 use HolidayKenyaSafaris\Core\Campaigns\ChristmasCoast;
-use HolidayKenyaSafaris\Core\Campaigns\JamhuriAmboseli;
+use HolidayKenyaSafaris\Core\Campaigns\AmboseliCampaign;
 use HolidayKenyaSafaris\Core\Content\PostTypes\Campaign;
 use HolidayKenyaSafaris\Core\Content\PostTypes\Inquiry;
 use HolidayKenyaSafaris\Core\Content\PostTypes\Tour;
@@ -238,11 +238,12 @@ final class InquiryRepository {
 	 * @return array<string, mixed>|\WP_Error
 	 */
 	private function validate_context( $tour_id, $campaign_id ) {
-		if ( JamhuriAmboseli::matches( $campaign_id ) ) {
-			if ( $tour_id || 'publish' !== get_post_status( $campaign_id ) || ! JamhuriAmboseli::accepting_bookings() ) {
+		if ( AmboseliCampaign::matches( $campaign_id ) ) {
+			$offer = AmboseliCampaign::configuration( $campaign_id );
+			if ( $tour_id || 'publish' !== get_post_status( $campaign_id ) || ! AmboseliCampaign::accepting_bookings( $offer ) ) {
 				return $this->error( 'campaign', __( 'Bookings aren’t open for this safari.', 'hks-core' ) );
 			}
-			return JamhuriAmboseli::booking_context( $campaign_id );
+			return AmboseliCampaign::booking_context( $campaign_id, $offer );
 		}
 
 		if ( Tour::POST_TYPE !== get_post_type( $tour_id ) || 'publish' !== get_post_status( $tour_id ) ) {
@@ -448,7 +449,7 @@ final class InquiryRepository {
 			}
 		}
 		if ( isset( $context['fixed_trip_dates'] ) ) {
-			$booking = $this->validate_jamhuri_booking( $payload, $travelers );
+			$booking = $this->validate_amboseli_booking( $payload, $travelers );
 			if ( is_wp_error( $booking ) ) {
 				return $booking;
 			}
@@ -459,9 +460,9 @@ final class InquiryRepository {
 	}
 
 	/** Validate the genuine options and conditionally required child ages server-side. */
-	private function validate_jamhuri_booking( array $payload, int $travelers ) {
+	private function validate_amboseli_booking( array $payload, int $travelers ) {
 		$values = array();
-		foreach ( array( 'accommodation_preference' => JamhuriAmboseli::accommodations(), 'vehicle_preference' => JamhuriAmboseli::safari_types() ) as $field => $choices ) {
+		foreach ( array( 'accommodation_preference' => AmboseliCampaign::accommodations(), 'vehicle_preference' => AmboseliCampaign::safari_types() ) as $field => $choices ) {
 			$selection = $payload[ $field ] ?? '';
 			if ( ! is_string( $selection ) || ! isset( $choices[ $selection ] ) ) {
 				return $this->error( $field, __( 'Choose one of the available options.', 'hks-core' ) );

@@ -1,5 +1,9 @@
 # Confirmed Decisions
 
+## Christmas Amboseli campaign — 2026-12-07
+
+Christmas Amboseli Safari uses the same standalone campaign layout, property photos, itinerary structure and booking flow as Jamhuri. The client confirmed 24–26 December 2026, a 20 December booking deadline and a joining safari from KSh 44,500 per person. The first administrator visit creates the separate draft with those details and no linked Tour. See [Christmas Amboseli setup](docs/CHRISTMAS-AMBOSELI-CAMPAIGN.md).
+
 ## Jamhuri Day Amboseli campaign — 2026-12-07
 
 The Jamhuri Day Amboseli Safari is a standalone Campaign with no linked Tour. Its full-width sales page has a sticky booking button, an accommodation jump link, scrollable property cards and an inline booking form. The joining safari starts at KSh 44,500 per person. The fixed trip runs 11–13 December 2026, with bookings closing on 10 December in Nairobi time. The form collects the visitor’s choice of stay and joining or private safari, plus an optional child count and one age for each child entered. See [setup and photo sources](docs/JAMHURI-AMBOSELI-CAMPAIGN.md).

@@ -1,13 +1,13 @@
 <?php
-/** Focused, full-width layout for the standalone Jamhuri campaign. */
+/** Focused, full-width layout for the standalone Amboseli campaigns. */
 namespace HKS_Wayfinder;
 
-use HolidayKenyaSafaris\Core\Campaigns\JamhuriAmboseli;
+use HolidayKenyaSafaris\Core\Campaigns\AmboseliCampaign;
 use HolidayKenyaSafaris\Core\Conversion\QuoteBlock;
 
 defined( 'ABSPATH' ) || exit;
 
-final class JamhuriAmboseliPage {
+final class AmboseliCampaignPage {
 
 	public static function register(): void {
 		register_block_type( 'hks-wayfinder/jamhuri-amboseli', array( 'api_version' => 3, 'render_callback' => array( self::class, 'render' ) ) );
@@ -15,7 +15,7 @@ final class JamhuriAmboseliPage {
 	}
 
 	public static function is_current(): bool {
-		return is_singular( 'hks_campaign' ) && class_exists( JamhuriAmboseli::class ) && JamhuriAmboseli::matches( get_queried_object_id() );
+		return is_singular( 'hks_campaign' ) && class_exists( AmboseliCampaign::class ) && AmboseliCampaign::matches( get_queried_object_id() );
 	}
 
 	public static function template( array $templates ): array {
@@ -41,12 +41,20 @@ final class JamhuriAmboseliPage {
 		$headline = get_post_meta( $post_id, 'hks_hero_headline', true ) ?: get_the_title( $post_id );
 		$subhead = get_post_meta( $post_id, 'hks_supporting_copy', true );
 		$price = get_post_meta( $post_id, 'hks_campaign_from_price_ksh', true );
-		$open = JamhuriAmboseli::accepting_bookings();
+		$offer = AmboseliCampaign::configuration( $post_id );
+		$show_booking = AmboseliCampaign::show_booking_form( $post_id, $offer );
+		$occasion = $offer['occasion'];
+		$deadline = $offer['deadline'];
+		$dates_label = $offer['dates_label'];
+		$has_price = is_scalar( $price ) && preg_match( '/^[1-9][0-9]*$/D', (string) $price );
+		$middle_day = $offer['departure'] ? $offer['departure']->modify( '+1 day' ) : null;
+		$middle_heading = 'Jamhuri' === $occasion || ( $middle_day && '12-25' === $middle_day->format( 'm-d' ) )
+			? $occasion . ' in elephant country' : 'A day in elephant country';
 		$logo = get_theme_file_uri( 'assets/images/brand/holiday-kenya-safaris-logo.svg' );
 		$days = array(
-			array( '2026-12-11', 'Friday, 11 December', 'Nairobi to Amboseli', 'Leave Nairobi in a Land Cruiser and settle into your camp or lodge in Amboseli.', 'day-arrival', 'The entrance to Amboseli National Park' ),
-			array( '2026-12-12', 'Saturday, 12 December', 'Jamhuri in elephant country', 'Spend Jamhuri in Amboseli, with the park’s open plains and a comfortable stay to come back to.', 'day-elephants', 'An elephant herd beneath Kilimanjaro in Amboseli' ),
-			array( '2026-12-13', 'Sunday, 13 December', 'Back to Nairobi', 'Check out after your second night and travel back to Nairobi in your Land Cruiser.', 'day-return', 'A dirt road across the Amboseli landscape' ),
+			array( 'Nairobi to Amboseli', 'Leave Nairobi in a Land Cruiser and settle into your camp or lodge in Amboseli.', 'day-arrival', 'The entrance to Amboseli National Park' ),
+			array( $middle_heading, 'Spend ' . $occasion . ' in Amboseli, with the park’s open plains and a comfortable stay to come back to.', 'day-elephants', 'An elephant herd beneath Kilimanjaro in Amboseli' ),
+			array( 'Back to Nairobi', 'Check out after your second night and travel back to Nairobi in your Land Cruiser.', 'day-return', 'A dirt road across the Amboseli landscape' ),
 		);
 		$stays = array(
 			'kilima' => array( 'Take time out on a private veranda between drives. Kilima has both rooms and safari tents, with places to sit out and take in the landscape.', 'A safari tent at Kilima Safari Camp' ),
@@ -56,13 +64,13 @@ final class JamhuriAmboseliPage {
 
 		ob_start();
 		?>
-		<div class="hks-jamhuri">
+		<div class="hks-amboseli-campaign">
 			<a class="skip-link" href="#main-content">Skip to content</a>
 			<header class="site-header">
 				<div class="shell header-inner">
 					<img class="brand" src="<?php echo esc_url( $logo ); ?>" width="144" height="55" alt="Holiday Kenya Safaris">
-					<?php if ( $open ) : ?>
-						<?php self::book_link( 'header', 'header-cta' ); ?>
+					<?php if ( $show_booking ) : ?>
+						<?php self::book_link( $offer['cta_label'], 'header', 'header-cta' ); ?>
 					<?php endif; ?>
 				</div>
 			</header>
@@ -84,13 +92,17 @@ final class JamhuriAmboseliPage {
 							<h1 id="trip-title"><?php echo esc_html( $headline ); ?></h1>
 							<?php if ( $subhead ) : ?><p class="hero-hook"><?php echo esc_html( $subhead ); ?></p><?php endif; ?>
 							<p class="hero-description">Two nights away together, two game drives and Nairobi return in a shared Land Cruiser.</p>
-							<p class="trip-dates"><?php echo esc_html( JamhuriAmboseli::TRIP_DATES ); ?></p>
-							<?php self::price( $price ); ?>
+							<?php if ( $dates_label ) : ?><p class="trip-dates"><?php echo esc_html( $dates_label ); ?></p><?php endif; ?>
+							<?php if ( $has_price ) : ?><?php self::price( $price ); ?><?php endif; ?>
 							<div class="hero-actions">
-								<?php if ( $open ) : ?><?php self::book_link( 'hero' ); ?><?php endif; ?>
+								<?php if ( $show_booking ) : ?><?php self::book_link( $offer['cta_label'], 'hero' ); ?><?php endif; ?>
 								<a class="button button-secondary" href="#accommodation">Where will I sleep?</a>
 							</div>
-							<p class="deadline"><?php echo $open ? 'Bookings close <time datetime="2026-12-10">10 December</time>' : 'Bookings have closed'; ?></p>
+							<?php if ( $show_booking && $deadline ) : ?>
+								<p class="deadline">Bookings close <?php self::deadline( $deadline ); ?></p>
+							<?php elseif ( ! $show_booking ) : ?>
+								<p class="deadline">Bookings have closed</p>
+							<?php endif; ?>
 						</div>
 					</div>
 				</section>
@@ -106,7 +118,7 @@ final class JamhuriAmboseliPage {
 
 				<section class="section experience" aria-labelledby="experience-title">
 					<div class="shell editorial-grid">
-						<h2 id="experience-title">Spend Jamhuri beneath Kilimanjaro.</h2>
+						<h2 id="experience-title">Spend <?php echo esc_html( $occasion ); ?> beneath Kilimanjaro.</h2>
 						<div class="prose">
 							<p>From the Land Cruiser, watch for elephants moving across the plains. When the clouds lift, Kilimanjaro can fill the skyline.</p>
 							<p>After a day out, come back to dinner and a place to settle in together. The drive, the stay, meals and park entry are already part of the trip.</p>
@@ -121,11 +133,16 @@ final class JamhuriAmboseliPage {
 							<p>Two game drives and a complimentary Maasai village visit are included across the trip.</p>
 						</div>
 						<ol class="route">
-							<?php foreach ( $days as list( $iso_date, $date_label, $heading, $description, $image, $alt ) ) : ?>
+							<?php foreach ( $days as $index => list( $heading, $description, $image, $alt ) ) : ?>
+								<?php $day = $offer['departure'] ? $offer['departure']->modify( '+' . $index . ' days' ) : null; ?>
 								<li>
 									<img src="<?php echo esc_url( self::media_url( $image ) ); ?>" srcset="<?php echo esc_url( self::media_url( $image . '-small' ) ); ?> 240w, <?php echo esc_url( self::media_url( $image ) ); ?> 640w" sizes="(max-width: 45.99rem) 88px, 32vw" width="640" height="400" alt="<?php echo esc_attr( $alt ); ?>" loading="lazy" decoding="async">
 									<div>
-										<time datetime="<?php echo esc_attr( $iso_date ); ?>"><?php echo esc_html( $date_label ); ?></time>
+									<?php if ( $day ) : ?>
+										<time datetime="<?php echo esc_attr( $day->format( 'Y-m-d' ) ); ?>"><?php echo esc_html( $day->format( 'l, j F' ) ); ?></time>
+									<?php else : ?>
+										<span class="route-day">Day <?php echo esc_html( $index + 1 ); ?></span>
+									<?php endif; ?>
 										<h3><?php echo esc_html( $heading ); ?></h3>
 										<p><?php echo esc_html( $description ); ?></p>
 									</div>
@@ -148,7 +165,7 @@ final class JamhuriAmboseliPage {
 							</div>
 						</div>
 						<div class="stays" id="amboseli-stays" role="region" aria-labelledby="stay-title" tabindex="0">
-							<?php foreach ( JamhuriAmboseli::accommodations() as $key => $name ) : ?>
+							<?php foreach ( AmboseliCampaign::accommodations() as $key => $name ) : ?>
 								<article class="stay">
 									<img src="<?php echo esc_url( self::media_url( 'stay-' . $key ) ); ?>" width="720" height="450" alt="<?php echo esc_attr( $stays[ $key ][1] ); ?>" loading="lazy" decoding="async">
 									<div class="stay-copy"><h3><?php echo esc_html( $name ); ?></h3><p><?php echo esc_html( $stays[ $key ][0] ); ?></p></div>
@@ -163,9 +180,9 @@ final class JamhuriAmboseliPage {
 					<div class="shell editorial-grid offer-grid">
 						<div>
 							<h2 id="offer-title">What your safari includes</h2>
-							<?php self::price( $price ); ?>
-							<p class="price-note">The starting price is for the joining safari. Choose a private safari in the form if you’d prefer a Land Cruiser for your party. We’ll confirm its price separately.</p>
-							<?php if ( $open ) : ?><?php self::book_link( 'offer' ); ?><?php endif; ?>
+							<?php if ( $has_price ) : ?><?php self::price( $price ); ?><?php endif; ?>
+							<p class="price-note"><?php if ( $has_price ) : ?>The starting price is for the joining safari. <?php endif; ?>Choose a private safari in the form if you’d prefer a Land Cruiser for your party. We’ll confirm its price separately.</p>
+							<?php if ( $show_booking ) : ?><?php self::book_link( $offer['cta_label'], 'offer' ); ?><?php endif; ?>
 						</div>
 						<div class="offer-details">
 							<ul class="inclusions">
@@ -185,16 +202,16 @@ final class JamhuriAmboseliPage {
 				<section class="booking-section" aria-labelledby="close-title">
 					<div class="close">
 						<div class="shell close-inner">
-							<?php if ( $open ) : ?>
-								<h2 id="close-title">Bookings close <time datetime="2026-12-10">10 December</time></h2>
-								<p>If you’re ready to spend Jamhuri in Amboseli, start your booking below.</p>
+							<?php if ( $show_booking ) : ?>
+								<h2 id="close-title"><?php if ( $deadline ) : ?>Bookings close <?php self::deadline( $deadline ); ?><?php else : ?>Spend <?php echo esc_html( $occasion ); ?> in Amboseli<?php endif; ?></h2>
+								<p>If you’re ready to spend <?php echo esc_html( $occasion ); ?> in Amboseli, start your booking below.</p>
 							<?php else : ?>
 								<h2 id="close-title">Bookings have closed</h2>
-								<p><?php echo esc_html( JamhuriAmboseli::TRIP_DATES ); ?> · Nairobi return</p>
+								<?php if ( $dates_label ) : ?><p><?php echo esc_html( $dates_label ); ?> · Nairobi return</p><?php endif; ?>
 							<?php endif; ?>
 						</div>
 					</div>
-					<?php if ( $open ) : ?>
+					<?php if ( $show_booking ) : ?>
 						<div id="booking" class="booking-shell" tabindex="-1">
 							<?php echo QuoteBlock::render( array( 'location' => 'booking' ) ); ?>
 							<noscript><p>Enable JavaScript to review your booking request.</p></noscript>
@@ -232,17 +249,21 @@ final class JamhuriAmboseliPage {
 		return get_theme_file_uri( 'assets/jamhuri-amboseli/' . $file . '.webp' );
 	}
 
-	private static function book_link( string $location, string $class = '' ): void {
+	private static function book_link( string $label, string $location, string $class = '' ): void {
 		?>
-		<a class="button <?php echo esc_attr( $class ); ?>" href="#booking" data-hks-jamhuri-book="<?php echo esc_attr( $location ); ?>">Book my Jamhuri Safari<span class="arrow arrow-down" aria-hidden="true"></span></a>
+		<a class="button <?php echo esc_attr( $class ); ?>" href="#booking" data-hks-amboseli-book="<?php echo esc_attr( $location ); ?>"><?php echo esc_html( $label ); ?><span class="arrow arrow-down" aria-hidden="true"></span></a>
 		<?php
 	}
 
 	private static function price( $price ): void {
-		if ( is_scalar( $price ) && preg_match( '/^[1-9][0-9]*$/D', (string) $price ) ) :
-			?>
-			<p class="price"><span>From</span> <strong>KSh <?php echo esc_html( number_format_i18n( (int) $price ) ); ?></strong> <span>per person</span></p>
-			<?php
-		endif;
+		?>
+		<p class="price"><span>From</span> <strong>KSh <?php echo esc_html( number_format_i18n( (int) $price ) ); ?></strong> <span>per person</span></p>
+		<?php
+	}
+
+	private static function deadline( \DateTimeImmutable $date ): void {
+		?>
+		<time datetime="<?php echo esc_attr( $date->format( 'Y-m-d' ) ); ?>"><?php echo esc_html( $date->format( 'j F' ) ); ?></time>
+		<?php
 	}
 }

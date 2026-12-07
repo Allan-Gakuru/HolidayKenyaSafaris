@@ -7,6 +7,7 @@
 
 namespace HolidayKenyaSafaris\Core\Fields;
 
+use HolidayKenyaSafaris\Core\Campaigns\AmboseliCampaign;
 use HolidayKenyaSafaris\Core\Content\PostTypes\Campaign;
 use HolidayKenyaSafaris\Core\Content\PostTypes\Tour;
 
@@ -106,7 +107,7 @@ final class PublicationRules {
 	public static function validate_campaign( $values, $native = array(), $post_id = 0 ) {
 		$errors   = array();
 		$tour_ids = self::relationship_ids( self::value( $values, 'hks_linked_tour' ) );
-		$jamhuri  = \HolidayKenyaSafaris\Core\Campaigns\JamhuriAmboseli::matches( $post_id );
+		$amboseli = AmboseliCampaign::matches( $post_id );
 
 		if ( ! self::is_meaningful( self::value( $native, 'post_title' ) ) ) {
 			self::add_error(
@@ -117,16 +118,16 @@ final class PublicationRules {
 			);
 		}
 
-		if ( $jamhuri && $tour_ids ) {
-			self::add_error( $errors, 'hks_jamhuri_unexpected_tour', 'hks_linked_tour', __( 'This standalone Campaign cannot be linked to a Tour.', 'hks-core' ) );
-		} elseif ( ! $jamhuri && 1 !== count( $tour_ids ) ) {
+		if ( $amboseli && $tour_ids ) {
+			self::add_error( $errors, 'hks_amboseli_unexpected_tour', 'hks_linked_tour', __( 'This standalone Campaign cannot be linked to a Tour.', 'hks-core' ) );
+		} elseif ( ! $amboseli && 1 !== count( $tour_ids ) ) {
 			self::add_error(
 				$errors,
 				'hks_campaign_tour_required',
 				'hks_linked_tour',
 				__( 'Link this Campaign to exactly one canonical Tour before publishing.', 'hks-core' )
 			);
-		} elseif ( ! $jamhuri && ! self::is_published_tour( $tour_ids[0] ) ) {
+		} elseif ( ! $amboseli && ! self::is_published_tour( $tour_ids[0] ) ) {
 			self::add_error(
 				$errors,
 				'hks_campaign_tour_not_public',
@@ -134,6 +135,7 @@ final class PublicationRules {
 				__( 'The linked Tour must be published before this Campaign can be public.', 'hks-core' )
 			);
 		}
+		self::validate_amboseli_dates( $values, $errors, $post_id );
 
 		$christmas = \HolidayKenyaSafaris\Core\Campaigns\ChristmasCoast::matches( $post_id );
 		if ( $christmas ) {
@@ -257,6 +259,21 @@ final class PublicationRules {
 		return array();
 	}
 
+	private static function validate_amboseli_dates( $values, &$errors, $post_id ): void {
+		if ( ! AmboseliCampaign::is_christmas( $post_id ) ) {
+			return;
+		}
+		$departure = AmboseliCampaign::date( self::value( $values, AmboseliCampaign::DEPARTURE_FIELD ) );
+		$deadline_value = self::value( $values, AmboseliCampaign::DEADLINE_FIELD );
+		$deadline = AmboseliCampaign::date( $deadline_value );
+		if ( ! $departure ) {
+			self::add_error( $errors, 'hks_amboseli_departure_required', AmboseliCampaign::DEPARTURE_FIELD, __( 'Enter the confirmed Christmas Amboseli departure date before publishing.', 'hks-core' ) );
+		}
+		if ( self::is_meaningful( $deadline_value ) && ( ! $deadline || ( $departure && $deadline > $departure ) ) ) {
+			self::add_error( $errors, 'hks_amboseli_deadline_invalid', AmboseliCampaign::DEADLINE_FIELD, __( 'Enter a valid booking deadline on or before departure, or leave it blank.', 'hks-core' ) );
+		}
+	}
+
 	/** Validate optional Campaign dates and their order. */
 	private static function validate_campaign_dates( $values, &$errors ) {
 		$start     = self::value( $values, 'hks_campaign_start_date' );
@@ -314,6 +331,8 @@ final class PublicationRules {
 			'hks_navigation_mode',
 			'hks_campaign_start_date',
 			'hks_campaign_end_date',
+			AmboseliCampaign::DEPARTURE_FIELD,
+			AmboseliCampaign::DEADLINE_FIELD,
 		);
 	}
 
