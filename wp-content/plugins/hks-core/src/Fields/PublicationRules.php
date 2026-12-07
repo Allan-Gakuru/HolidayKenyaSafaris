@@ -106,6 +106,7 @@ final class PublicationRules {
 	public static function validate_campaign( $values, $native = array(), $post_id = 0 ) {
 		$errors   = array();
 		$tour_ids = self::relationship_ids( self::value( $values, 'hks_linked_tour' ) );
+		$jamhuri  = \HolidayKenyaSafaris\Core\Campaigns\JamhuriAmboseli::matches( $post_id );
 
 		if ( ! self::is_meaningful( self::value( $native, 'post_title' ) ) ) {
 			self::add_error(
@@ -116,14 +117,16 @@ final class PublicationRules {
 			);
 		}
 
-		if ( 1 !== count( $tour_ids ) ) {
+		if ( $jamhuri && $tour_ids ) {
+			self::add_error( $errors, 'hks_jamhuri_unexpected_tour', 'hks_linked_tour', __( 'This standalone Campaign cannot be linked to a Tour.', 'hks-core' ) );
+		} elseif ( ! $jamhuri && 1 !== count( $tour_ids ) ) {
 			self::add_error(
 				$errors,
 				'hks_campaign_tour_required',
 				'hks_linked_tour',
 				__( 'Link this Campaign to exactly one canonical Tour before publishing.', 'hks-core' )
 			);
-		} elseif ( ! self::is_published_tour( $tour_ids[0] ) ) {
+		} elseif ( ! $jamhuri && ! self::is_published_tour( $tour_ids[0] ) ) {
 			self::add_error(
 				$errors,
 				'hks_campaign_tour_not_public',

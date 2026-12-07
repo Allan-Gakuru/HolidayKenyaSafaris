@@ -1,0 +1,248 @@
+<?php
+/** Focused, full-width layout for the standalone Jamhuri campaign. */
+namespace HKS_Wayfinder;
+
+use HolidayKenyaSafaris\Core\Campaigns\JamhuriAmboseli;
+use HolidayKenyaSafaris\Core\Conversion\QuoteBlock;
+
+defined( 'ABSPATH' ) || exit;
+
+final class JamhuriAmboseliPage {
+
+	public static function register(): void {
+		register_block_type( 'hks-wayfinder/jamhuri-amboseli', array( 'api_version' => 3, 'render_callback' => array( self::class, 'render' ) ) );
+		add_filter( 'single_template_hierarchy', array( self::class, 'template' ) );
+	}
+
+	public static function is_current(): bool {
+		return is_singular( 'hks_campaign' ) && class_exists( JamhuriAmboseli::class ) && JamhuriAmboseli::matches( get_queried_object_id() );
+	}
+
+	public static function template( array $templates ): array {
+		if ( self::is_current() ) {
+			array_unshift( $templates, 'single-jamhuri-amboseli.php' );
+		}
+		return $templates;
+	}
+
+	public static function enqueue(): void {
+		$css = 'assets/css/jamhuri-amboseli.css';
+		$js  = 'assets/js/jamhuri-amboseli.js';
+		wp_enqueue_style( 'hks-inquiry' );
+		wp_enqueue_style( 'hks-jamhuri-amboseli', get_theme_file_uri( $css ), array( 'hks-inquiry' ), (string) filemtime( get_theme_file_path( $css ) ) );
+		wp_enqueue_script( 'hks-jamhuri-amboseli', get_theme_file_uri( $js ), array(), (string) filemtime( get_theme_file_path( $js ) ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
+	}
+
+	public static function render(): string {
+		if ( ! self::is_current() ) {
+			return '';
+		}
+		$post_id = get_queried_object_id();
+		$headline = get_post_meta( $post_id, 'hks_hero_headline', true ) ?: get_the_title( $post_id );
+		$subhead = get_post_meta( $post_id, 'hks_supporting_copy', true );
+		$price = get_post_meta( $post_id, 'hks_campaign_from_price_ksh', true );
+		$open = JamhuriAmboseli::accepting_bookings();
+		$logo = get_theme_file_uri( 'assets/images/brand/holiday-kenya-safaris-logo.svg' );
+		$days = array(
+			array( '2026-12-11', 'Friday, 11 December', 'Nairobi to Amboseli', 'Leave Nairobi in a Land Cruiser and settle into your camp or lodge in Amboseli.', 'day-arrival', 'The entrance to Amboseli National Park' ),
+			array( '2026-12-12', 'Saturday, 12 December', 'Jamhuri in elephant country', 'Spend Jamhuri in Amboseli, with the park’s open plains and a comfortable stay to come back to.', 'day-elephants', 'An elephant herd beneath Kilimanjaro in Amboseli' ),
+			array( '2026-12-13', 'Sunday, 13 December', 'Back to Nairobi', 'Check out after your second night and travel back to Nairobi in your Land Cruiser.', 'day-return', 'A dirt road across the Amboseli landscape' ),
+		);
+		$stays = array(
+			'kilima' => array( 'Take time out on a private veranda between drives. Kilima has both rooms and safari tents, with places to sit out and take in the landscape.', 'A safari tent at Kilima Safari Camp' ),
+			'sopa' => array( 'A classic lodge in the foothills of Kilimanjaro. Cool off in the pool or linger over a meal on the outdoor terrace.', 'A guest room at Amboseli Sopa Lodge' ),
+			'kibo' => array( 'Sleep under canvas with an en-suite bathroom. The open-air dining terrace is a good place to wind down after a drive.', 'Tented accommodation at Kibo Safari Camp' ),
+		);
+
+		ob_start();
+		?>
+		<div class="hks-jamhuri">
+			<a class="skip-link" href="#main-content">Skip to content</a>
+			<header class="site-header">
+				<div class="shell header-inner">
+					<img class="brand" src="<?php echo esc_url( $logo ); ?>" width="144" height="55" alt="Holiday Kenya Safaris">
+					<?php if ( $open ) : ?>
+						<?php self::book_link( 'header', 'header-cta' ); ?>
+					<?php endif; ?>
+				</div>
+			</header>
+			<main id="main-content" tabindex="-1">
+				<section class="hero" aria-labelledby="trip-title">
+					<figure class="hero-photo">
+						<?php if ( has_post_thumbnail( $post_id ) ) : ?>
+							<?php echo wp_get_attachment_image( get_post_thumbnail_id( $post_id ), 'large', false, array( 'loading' => 'eager', 'fetchpriority' => 'high', 'sizes' => '(min-width: 54rem) 57vw, 100vw' ) ); ?>
+						<?php else : ?>
+							<picture>
+								<source media="(max-width: 45rem)" srcset="<?php echo esc_url( self::media_url( 'hero-mobile' ) ); ?>">
+								<img src="<?php echo esc_url( self::media_url( 'hero-camp' ) ); ?>" width="1440" height="960" alt="Kibo Safari Camp’s tents in the Amboseli landscape beneath Kilimanjaro" fetchpriority="high">
+							</picture>
+							<figcaption>Kibo Safari Camp, Amboseli</figcaption>
+						<?php endif; ?>
+					</figure>
+					<div class="hero-content">
+						<div class="hero-inner">
+							<h1 id="trip-title"><?php echo esc_html( $headline ); ?></h1>
+							<?php if ( $subhead ) : ?><p class="hero-hook"><?php echo esc_html( $subhead ); ?></p><?php endif; ?>
+							<p class="hero-description">Two nights away together, two game drives and Nairobi return in a shared Land Cruiser.</p>
+							<p class="trip-dates"><?php echo esc_html( JamhuriAmboseli::TRIP_DATES ); ?></p>
+							<?php self::price( $price ); ?>
+							<div class="hero-actions">
+								<?php if ( $open ) : ?><?php self::book_link( 'hero' ); ?><?php endif; ?>
+								<a class="button button-secondary" href="#accommodation">Where will I sleep?</a>
+							</div>
+							<p class="deadline"><?php echo $open ? 'Bookings close <time datetime="2026-12-10">10 December</time>' : 'Bookings have closed'; ?></p>
+						</div>
+					</div>
+				</section>
+
+				<div class="trip-facts">
+					<ul class="shell fact-list" aria-label="Trip highlights">
+						<li><strong>3 days</strong><span>2 nights in Amboseli</span></li>
+						<li><strong>Nairobi return</strong><span>Land Cruiser transport</span></li>
+						<li><strong>2 game drives</strong><span>Amboseli National Park</span></li>
+						<li><strong>Park fees included</strong><span>Full-board meals</span></li>
+					</ul>
+				</div>
+
+				<section class="section experience" aria-labelledby="experience-title">
+					<div class="shell editorial-grid">
+						<h2 id="experience-title">Spend Jamhuri beneath Kilimanjaro.</h2>
+						<div class="prose">
+							<p>From the Land Cruiser, watch for elephants moving across the plains. When the clouds lift, Kilimanjaro can fill the skyline.</p>
+							<p>After a day out, come back to dinner and a place to settle in together. The drive, the stay, meals and park entry are already part of the trip.</p>
+						</div>
+					</div>
+				</section>
+
+				<section class="section itinerary" aria-labelledby="itinerary-title">
+					<div class="shell">
+						<div class="section-heading">
+							<h2 id="itinerary-title">Your three days in Amboseli</h2>
+							<p>Two game drives and a complimentary Maasai village visit are included across the trip.</p>
+						</div>
+						<ol class="route">
+							<?php foreach ( $days as list( $iso_date, $date_label, $heading, $description, $image, $alt ) ) : ?>
+								<li>
+									<img src="<?php echo esc_url( self::media_url( $image ) ); ?>" srcset="<?php echo esc_url( self::media_url( $image . '-small' ) ); ?> 240w, <?php echo esc_url( self::media_url( $image ) ); ?> 640w" sizes="(max-width: 45.99rem) 88px, 32vw" width="640" height="400" alt="<?php echo esc_attr( $alt ); ?>" loading="lazy" decoding="async">
+									<div>
+										<time datetime="<?php echo esc_attr( $iso_date ); ?>"><?php echo esc_html( $date_label ); ?></time>
+										<h3><?php echo esc_html( $heading ); ?></h3>
+										<p><?php echo esc_html( $description ); ?></p>
+									</div>
+								</li>
+							<?php endforeach; ?>
+						</ol>
+					</div>
+				</section>
+
+				<section id="accommodation" class="section accommodation" aria-labelledby="stay-title" tabindex="-1">
+					<div class="shell" data-hks-stay-carousel>
+						<div class="section-heading stay-heading">
+							<div>
+								<h2 id="stay-title">Where will I sleep?</h2>
+								<p>Spend two nights with full-board meals at one of these Amboseli stays.</p>
+							</div>
+							<div class="stay-controls" hidden>
+								<button type="button" data-hks-stay-prev aria-controls="amboseli-stays" aria-label="Previous accommodation"><span aria-hidden="true"></span></button>
+								<button type="button" data-hks-stay-next aria-controls="amboseli-stays" aria-label="Next accommodation"><span aria-hidden="true"></span></button>
+							</div>
+						</div>
+						<div class="stays" id="amboseli-stays" role="region" aria-labelledby="stay-title" tabindex="0">
+							<?php foreach ( JamhuriAmboseli::accommodations() as $key => $name ) : ?>
+								<article class="stay">
+									<img src="<?php echo esc_url( self::media_url( 'stay-' . $key ) ); ?>" width="720" height="450" alt="<?php echo esc_attr( $stays[ $key ][1] ); ?>" loading="lazy" decoding="async">
+									<div class="stay-copy"><h3><?php echo esc_html( $name ); ?></h3><p><?php echo esc_html( $stays[ $key ][0] ); ?></p></div>
+								</article>
+							<?php endforeach; ?>
+						</div>
+						<p class="stay-note">Tell us which stay you prefer. We’ll confirm the property, room type and total before you pay.</p>
+					</div>
+				</section>
+
+				<section class="section offer" aria-labelledby="offer-title">
+					<div class="shell editorial-grid offer-grid">
+						<div>
+							<h2 id="offer-title">What your safari includes</h2>
+							<?php self::price( $price ); ?>
+							<p class="price-note">The starting price is for the joining safari. Choose a private safari in the form if you’d prefer a Land Cruiser for your party. We’ll confirm its price separately.</p>
+							<?php if ( $open ) : ?><?php self::book_link( 'offer' ); ?><?php endif; ?>
+						</div>
+						<div class="offer-details">
+							<ul class="inclusions">
+								<li>Three days of Land Cruiser transport, Nairobi return</li>
+								<li>Two nights at Kilima Safari Camp, Amboseli Sopa Lodge or Kibo Safari Camp</li>
+								<li>Full-board meals</li>
+								<li>Two game drives in Amboseli National Park</li>
+								<li>Amboseli National Park entry fees</li>
+								<li>Complimentary Maasai village visit</li>
+								<li>One litre of bottled mineral water per person, per day</li>
+							</ul>
+							<div class="exclusions"><h3>Exclusions</h3><p>Balloon safari, driver tips, personal expenses and anything outside the inclusions above.</p></div>
+						</div>
+					</div>
+				</section>
+
+				<section class="booking-section" aria-labelledby="close-title">
+					<div class="close">
+						<div class="shell close-inner">
+							<?php if ( $open ) : ?>
+								<h2 id="close-title">Bookings close <time datetime="2026-12-10">10 December</time></h2>
+								<p>If you’re ready to spend Jamhuri in Amboseli, start your booking below.</p>
+							<?php else : ?>
+								<h2 id="close-title">Bookings have closed</h2>
+								<p><?php echo esc_html( JamhuriAmboseli::TRIP_DATES ); ?> · Nairobi return</p>
+							<?php endif; ?>
+						</div>
+					</div>
+					<?php if ( $open ) : ?>
+						<div id="booking" class="booking-shell" tabindex="-1">
+							<?php echo QuoteBlock::render( array( 'location' => 'booking' ) ); ?>
+							<noscript><p>Enable JavaScript to review your booking request.</p></noscript>
+						</div>
+					<?php endif; ?>
+				</section>
+
+				<section class="section faq" aria-labelledby="faq-title">
+					<div class="shell editorial-grid">
+						<h2 id="faq-title">Good to know</h2>
+						<div class="faq-list">
+							<details><summary>How does the joining safari work?</summary><p>You’ll travel with other guests in the Land Cruiser. The safari starts and ends in Nairobi.</p></details>
+							<details><summary>How is my accommodation confirmed?</summary><p>Choose your preferred stay when you book. We’ll confirm the property, room type and total price with you before payment.</p></details>
+							<details><summary>What if I’m travelling with children?</summary><p>Include their number and ages so we can confirm room arrangements and pricing for your party.</p></details>
+						</div>
+					</div>
+				</section>
+			</main>
+			<footer class="site-footer">
+				<div class="shell footer-inner">
+					<p class="footer-brand">Holiday Kenya Safaris</p>
+					<details class="photo-credit">
+						<summary>Photography</summary>
+						<p>Stays: <a href="https://madahotels.com/Kilima-safari-camp.html">Kilima Safari Camp / Mada Hotels</a>, <a href="https://www.sopalodges.com/downloads">Amboseli Sopa Lodge</a> and <a href="https://kibosafaricamp.com/photo-gallery/">Kibo Safari Camp</a>.</p>
+						<p>Amboseli: <a href="https://commons.wikimedia.org/wiki/File:Amboseli_national_park_gate.jpg">Janak Bhatta</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), <a href="https://www.pexels.com/photo/elephant-family-on-savannah-26924191/">Kévin et Laurianne Langlais</a> and <a href="https://unsplash.com/photos/a-dirt-road-that-is-next-to-a-body-of-water-HA2ovbI2OqI">Sweder Breet</a>. Photos resized and cropped.</p>
+					</details>
+				</div>
+			</footer>
+		</div>
+		<?php
+		return (string) ob_get_clean();
+	}
+
+	private static function media_url( string $file ): string {
+		return get_theme_file_uri( 'assets/jamhuri-amboseli/' . $file . '.webp' );
+	}
+
+	private static function book_link( string $location, string $class = '' ): void {
+		?>
+		<a class="button <?php echo esc_attr( $class ); ?>" href="#booking" data-hks-jamhuri-book="<?php echo esc_attr( $location ); ?>">Book my Jamhuri Safari<span class="arrow arrow-down" aria-hidden="true"></span></a>
+		<?php
+	}
+
+	private static function price( $price ): void {
+		if ( is_scalar( $price ) && preg_match( '/^[1-9][0-9]*$/D', (string) $price ) ) :
+			?>
+			<p class="price"><span>From</span> <strong>KSh <?php echo esc_html( number_format_i18n( (int) $price ) ); ?></strong> <span>per person</span></p>
+			<?php
+		endif;
+	}
+}

@@ -140,6 +140,7 @@ final class Plugin {
 				ConversionModule::class,
 				WebinarModule::class,
 				\HolidayKenyaSafaris\Core\Campaigns\ChristmasCoast::class,
+				\HolidayKenyaSafaris\Core\Campaigns\JamhuriAmboseli::class,
 			)
 		);
 

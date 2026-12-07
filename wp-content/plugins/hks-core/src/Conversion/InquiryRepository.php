@@ -8,6 +8,7 @@
 namespace HolidayKenyaSafaris\Core\Conversion;
 
 use HolidayKenyaSafaris\Core\Campaigns\ChristmasCoast;
+use HolidayKenyaSafaris\Core\Campaigns\JamhuriAmboseli;
 use HolidayKenyaSafaris\Core\Content\PostTypes\Campaign;
 use HolidayKenyaSafaris\Core\Content\PostTypes\Inquiry;
 use HolidayKenyaSafaris\Core\Content\PostTypes\Tour;
@@ -237,6 +238,13 @@ final class InquiryRepository {
 	 * @return array<string, mixed>|\WP_Error
 	 */
 	private function validate_context( $tour_id, $campaign_id ) {
+		if ( JamhuriAmboseli::matches( $campaign_id ) ) {
+			if ( $tour_id || 'publish' !== get_post_status( $campaign_id ) || ! JamhuriAmboseli::accepting_bookings() ) {
+				return $this->error( 'campaign', __( 'Bookings aren’t open for this safari.', 'hks-core' ) );
+			}
+			return JamhuriAmboseli::booking_context( $campaign_id );
+		}
+
 		if ( Tour::POST_TYPE !== get_post_type( $tour_id ) || 'publish' !== get_post_status( $tour_id ) ) {
 			return $this->error( 'package', __( 'This package is not currently available for quote requests.', 'hks-core' ) );
 		}
@@ -340,6 +348,9 @@ final class InquiryRepository {
 			? 'group_travel'
 			: ( $context['campaign_id'] ? 'campaign' : ( 'article' === $requested_route ? 'article' : 'tour' ) );
 		$traveler_limit  = 'group_travel' === $inquiry_route ? 999 : 99;
+		if ( isset( $context['fixed_trip_dates'] ) && ! self::whole_in_range( $payload['travelers'] ?? null, 1, $traveler_limit ) ) {
+			return $this->error( 'travelers', __( 'Enter a whole number of travelers from 1 to 99.', 'hks-core' ) );
+		}
 		$travelers       = absint( $payload['travelers'] ?? 0 );
 		$family_intake   = $context['family_intake'] ?? false;
 		if ( $family_intake ) {
@@ -436,8 +447,51 @@ final class InquiryRepository {
 				return $this->error( $field, __( 'Choose a valid option.', 'hks-core' ) );
 			}
 		}
+		if ( isset( $context['fixed_trip_dates'] ) ) {
+			$booking = $this->validate_jamhuri_booking( $payload, $travelers );
+			if ( is_wp_error( $booking ) ) {
+				return $booking;
+			}
+			$values += $booking + array( 'fixed_trip_dates' => $context['fixed_trip_dates'] );
+		}
 
 		return $values;
+	}
+
+	/** Validate the genuine options and conditionally required child ages server-side. */
+	private function validate_jamhuri_booking( array $payload, int $travelers ) {
+		$values = array();
+		foreach ( array( 'accommodation_preference' => JamhuriAmboseli::accommodations(), 'vehicle_preference' => JamhuriAmboseli::safari_types() ) as $field => $choices ) {
+			$selection = $payload[ $field ] ?? '';
+			if ( ! is_string( $selection ) || ! isset( $choices[ $selection ] ) ) {
+				return $this->error( $field, __( 'Choose one of the available options.', 'hks-core' ) );
+			}
+			$values[ $field ] = $choices[ $selection ];
+		}
+
+		$children = $payload['children'] ?? '';
+		if ( '' !== $children && ! self::whole_in_range( $children, 0, $travelers ) ) {
+			return $this->error( 'children', __( 'Enter a whole child count that fits within the total number of travelers.', 'hks-core' ) );
+		}
+		$ages = $payload['child_ages'] ?? array();
+		if ( ! is_array( $ages ) || count( $ages ) !== (int) $children ) {
+			return $this->error( 'children', __( 'Enter one age for each child in your party.', 'hks-core' ) );
+		}
+		foreach ( $ages as $age ) {
+			if ( ! self::whole_in_range( $age, 0, 17 ) ) {
+				return $this->error( 'children', __( 'Enter a whole age from 0 to 17 for each child.', 'hks-core' ) );
+			}
+		}
+		$values['children']   = '' === $children ? '' : (int) $children;
+		$values['child_ages'] = implode( ', ', $ages );
+
+		return $values;
+	}
+
+	private static function whole_in_range( $value, int $minimum, int $maximum ): bool {
+		return ( is_int( $value ) || is_string( $value ) )
+			&& 1 === preg_match( '/^(0|[1-9][0-9]?)$/D', (string) $value )
+			&& (int) $value >= $minimum && (int) $value <= $maximum;
 	}
 
 	/**
@@ -470,6 +524,10 @@ final class InquiryRepository {
 			if ( array_key_exists( $field, $values ) ) {
 				$meta[ '_hks_inquiry_' . $field ] = $values[ $field ];
 			}
+		}
+		if ( isset( $values['fixed_trip_dates'] ) ) {
+			$meta['_hks_inquiry_fixed_trip_dates'] = $values['fixed_trip_dates'];
+			$meta['_hks_inquiry_child_ages'] = $values['child_ages'];
 		}
 
 		return $meta;

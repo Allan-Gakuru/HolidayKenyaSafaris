@@ -46,7 +46,7 @@
 	}
 
 	function initValidation(form, status) {
-		const fields = Array.from(form.querySelectorAll('input:not([type="hidden"]), select')).filter((field) => field.name !== 'website');
+		const fields = () => Array.from(form.querySelectorAll('input:not([type="hidden"]), select')).filter((field) => field.name !== 'website');
 		function showError(field, message) {
 			let error = document.getElementById(field.id + '-error');
 			if (!error) {
@@ -65,7 +65,7 @@
 			field.setCustomValidity('');
 			const value = field.value.trim();
 			let error = '';
-			if (!field.disabled) {
+			if (!field.matches(':disabled')) {
 				if (field.required && !value) error = 'Please complete this field.';
 				else if (value && field.name === 'phone' && !validPhone(value)) error = 'Enter your contact number, not repeated-digit filler. Use Kenyan format or include + and your country code.';
 				else if (value && field.name === 'email' && /^[0-9]+@/.test(value)) error = 'Use an email address whose name before @ is not only numbers.';
@@ -78,20 +78,66 @@
 			if (reveal) showError(field, error);
 			return !error;
 		}
-		fields.forEach(function (field) {
+		fields().forEach(function (field) {
 			field.addEventListener('blur', () => validate(field, true));
 			field.addEventListener('input', () => validate(field, field.getAttribute('aria-invalid') === 'true'));
 			field.addEventListener('change', () => validate(field, true));
 		});
 		return {
 			check: function () {
-				fields.forEach((field) => { if (['phone', 'email', 'preferred_date'].includes(field.name)) field.value = field.value.trim(); });
-				const valid = fields.map((field) => validate(field, true)).every(Boolean);
+				const currentFields = fields();
+				currentFields.forEach((field) => { if (['phone', 'email', 'preferred_date'].includes(field.name)) field.value = field.value.trim(); });
+				const valid = currentFields.map((field) => validate(field, true)).every(Boolean);
 				if (!valid) status.textContent = 'Please check the highlighted fields.';
 				return valid;
 			},
-			showError: showError
+			showError: showError,
+			validate: validate
 		};
+	}
+
+	function initChildAges(form, validation) {
+		const fieldset = form.querySelector('[data-hks-child-ages]');
+		if (!fieldset) return;
+		const fields = fieldset.querySelector('[data-hks-age-fields]');
+		const total = form.elements.travelers;
+		const children = form.elements.children;
+
+		function update() {
+			const limit = total.validity.valid && total.value ? total.valueAsNumber : 99;
+			children.max = String(limit);
+			const count = children.valueAsNumber;
+			const show = Number.isInteger(count) && count > 0 && count <= limit;
+			fieldset.hidden = !show;
+			fieldset.disabled = !show;
+			if (!show) return;
+			while (fields.children.length > count) fields.lastElementChild.remove();
+			while (fields.children.length < count) {
+				const index = fields.children.length + 1;
+				const field = document.createElement('div');
+				const label = document.createElement('label');
+				const input = document.createElement('input');
+				input.id = children.id + '-age-' + index;
+				input.name = 'child_ages[]';
+				input.type = 'number';
+				input.inputMode = 'numeric';
+				input.min = '0';
+				input.max = '17';
+				input.required = true;
+				input.setAttribute('aria-describedby', fieldset.querySelector('p').id);
+				input.addEventListener('input', () => validation.validate(input, input.getAttribute('aria-invalid') === 'true'));
+				input.addEventListener('blur', () => validation.validate(input, true));
+				label.htmlFor = input.id;
+				label.textContent = 'Child ' + index + ' age';
+				field.className = 'hks-inquiry__field';
+				field.append(label, input);
+				fields.append(field);
+			}
+		}
+
+		total.addEventListener('input', update);
+		children.addEventListener('input', update);
+		update();
 	}
 
 	function initMobileFieldScroll(form) {
@@ -363,6 +409,23 @@
 
 	function buildMessage(form, packageLabel, reference, context) {
 		const data = new FormData(form);
+		if (context.jamhuriDates) {
+			const ages = data.getAll('child_ages[]').map((age) => safeText(age, 2));
+			const childCount = safeText(data.get('children'), 2);
+			return [
+				'Hi Holiday Kenya Safaris, I’d like to book the ' + packageLabel + ' for ' + context.jamhuriDates + '.',
+				'',
+				'Travellers: ' + safeText(data.get('travelers'), 2) + '.',
+				...(childCount ? ['Children: ' + childCount + (ages.length ? ' (ages ' + ages.join(', ') + ').' : '.')] : []),
+				'Preferred accommodation: ' + selectedLabel(form, 'accommodation_preference') + '.',
+				'Safari preference: ' + selectedLabel(form, 'vehicle_preference') + '.',
+				'Name: ' + safeText(data.get('name'), 100) + '.',
+				'Phone: ' + safeText(data.get('phone'), 30) + '.',
+				'Email: ' + safeText(data.get('email'), 254) + '.',
+				'',
+				'Request reference: ' + reference + '.'
+			].join('\n');
+		}
 		const destination = selectedLabel(form, 'destination_selection');
 		const lines = [
 			'Hi Holiday Kenya Safaris, my name is ' + safeText(data.get('name'), 100) + '.',
@@ -439,6 +502,9 @@
 			payload.travelers = Number(data.get('adults')) + Number(data.get('children'));
 			payload.family_activities = safeText(data.get('family_activities'), 300);
 		}
+		if (root.dataset.hksJamhuriDates) {
+			payload.child_ages = data.getAll('child_ages[]');
+		}
 
 		return payload;
 	}
@@ -454,12 +520,14 @@
 		const reviewStep = root.querySelector('[data-hks-review-step]');
 		const back = root.querySelector('[data-hks-inquiry-back]');
 		const launch = root.querySelector('[data-hks-whatsapp-launch]');
+		const emailLaunch = root.querySelector('[data-hks-email-launch]');
 		const message = root.querySelector('[data-hks-message]');
 		const reference = root.querySelector('[data-hks-reference]');
 
 		if (!form || !status || !formStep || !reviewStep || !back || !launch || !message || !reference) return;
 		if (!inline && (!trigger || !dialog || !close)) return;
 		const validation = initValidation(form, status);
+		initChildAges(form, validation);
 		initDatePicker(form);
 		initMobileFieldScroll(form);
 
@@ -470,6 +538,16 @@
 		const packageLabel = root.querySelector('[data-hks-package-label]');
 		const sourceAttribution = attribution();
 		let formStarted = false;
+		if (root.dataset.hksJamhuriDates) {
+			track(root, 'package_view');
+			document.querySelectorAll('[data-hks-jamhuri-book]').forEach((link) => {
+				link.addEventListener('click', () => {
+					root.dataset.ctaLocation = link.dataset.hksJamhuriBook;
+					track(root, 'quote_cta_click');
+					track(root, 'quote_form_open');
+				});
+			});
+		}
 
 		function ensureRequestContext() {
 			if (!requestKey.value) requestKey.value = uuid();
@@ -570,7 +648,7 @@
 			}
 
 			const submit = form.querySelector('button[type="submit"]');
-			if (inline) track(root, 'quote_cta_click');
+			if (inline && !root.dataset.hksJamhuriDates) track(root, 'quote_cta_click');
 			submit.disabled = true;
 			status.textContent = 'Saving your request…';
 
@@ -594,11 +672,13 @@
 				const reviewedReference = safeText(result.reference, 30);
 				const reviewedMessage = buildMessage(form, reviewedPackage, reviewedReference, {
 					pageType: root.dataset.pageType,
+					jamhuriDates: safeText(root.dataset.hksJamhuriDates, 80),
 					christmasCoast: root.dataset.hksChristmasCoast === 'true'
 				});
 				message.textContent = reviewedMessage;
 				reference.textContent = reviewedReference;
 				launch.href = 'https://wa.me/' + root.dataset.whatsappNumber + '?text=' + encodeURIComponent(reviewedMessage);
+				if (emailLaunch) emailLaunch.href = 'mailto:info@holidaykenyasafaris.ke?subject=' + encodeURIComponent('Jamhuri safari booking request ' + reviewedReference) + '&body=' + encodeURIComponent(reviewedMessage);
 				formStep.hidden = true;
 				reviewStep.hidden = false;
 				reviewStep.setAttribute('tabindex', '-1');
@@ -622,6 +702,7 @@
 			const firstField = destination || form.elements.name;
 			if (firstField) firstField.focus();
 		});
+		if (emailLaunch) emailLaunch.addEventListener('click', () => track(root, 'email_launch'));
 
 		launch.addEventListener('click', function () {
 			const utms = {};

@@ -1,5 +1,9 @@
 # Confirmed Decisions
 
+## Jamhuri Day Amboseli campaign — 2026-12-07
+
+The Jamhuri Day Amboseli Safari is a standalone Campaign with no linked Tour. Its full-width sales page has a sticky booking button, an accommodation jump link, scrollable property cards and an inline booking form. The joining safari starts at KSh 44,500 per person. The fixed trip runs 11–13 December 2026, with bookings closing on 10 December in Nairobi time. The form collects the visitor’s choice of stay and joining or private safari, plus an optional child count and one age for each child entered. See [setup and photo sources](docs/JAMHURI-AMBOSELI-CAMPAIGN.md).
+
 ## Christmas coast advance saver Campaign — 2026-10-27
 
 The client requested a new coast Tour and linked Christmas Campaign using the existing Tour/Campaign composition, with an advance booking payment instead of a full holiday price and no travel-date question on this Campaign only. The exception is bound to the generated Campaign ID; all other Tour and Campaign pricing and date requirements remain unchanged. Code deployment creates drafts on the next administrator visit and does not publish incomplete content. No hotel, itinerary, amount, payment basis or payment terms were confirmed for this new offer; the earlier Diani webinar amount must not be reused automatically.

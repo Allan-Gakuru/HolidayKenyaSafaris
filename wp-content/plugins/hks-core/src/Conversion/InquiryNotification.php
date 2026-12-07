@@ -90,7 +90,7 @@ final class InquiryNotification {
 			'attribution'       => self::attribution( self::meta( $inquiry_id, 'attribution' ) ),
 		);
 
-		foreach ( array( 'departure_town', 'adults', 'children', 'residency', 'vehicle_preference', 'accommodation_preference', 'budget_range', 'family_activities' ) as $field ) {
+		foreach ( array( 'departure_town', 'adults', 'children', 'residency', 'vehicle_preference', 'accommodation_preference', 'budget_range', 'family_activities', 'fixed_trip_dates', 'child_ages' ) as $field ) {
 			$value = self::meta( $inquiry_id, $field );
 			if ( '' !== $value ) {
 				$values[ $field ] = in_array( $field, array( 'adults', 'children' ), true ) ? absint( $value ) : $value;
@@ -222,9 +222,11 @@ final class InquiryNotification {
 		);
 
 		$optional_labels = array(
+			'fixed_trip_dates'      => __( 'Trip dates', 'hks-core' ),
 			'departure_town'          => __( 'Departure town', 'hks-core' ),
 			'adults'                  => __( 'Adults', 'hks-core' ),
 			'children'                => ! empty( $values['family_intake'] ) ? __( 'Children (under 13)', 'hks-core' ) : __( 'Children', 'hks-core' ),
+			'child_ages'               => __( 'Children’s ages', 'hks-core' ),
 			'residency'               => __( 'Residency', 'hks-core' ),
 			'vehicle_preference'      => __( 'Vehicle preference', 'hks-core' ),
 			'accommodation_preference' => __( 'Accommodation preference', 'hks-core' ),
