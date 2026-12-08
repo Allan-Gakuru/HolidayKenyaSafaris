@@ -5,6 +5,8 @@
  * @package HKS_Wayfinder
  */
 
+use HKS_Wayfinder\AmboseliCampaignPage;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -28,8 +30,7 @@ add_filter( 'get_site_icon_url', 'hks_wayfinder_official_site_icon', 10, 2 );
 /**
  * Give sharing clients an explicit raster image instead of an inferred favicon.
  *
- * All public page types use the approved logo with their own title and URL.
- * The image URL has a new filename so clients do not reuse the old logo bytes.
+ * Amboseli campaigns supply trip details to the same metadata output.
  *
  * @return void
  */
@@ -39,6 +40,8 @@ function hks_wayfinder_sharing_metadata(): void {
 	}
 
 	$image       = get_theme_file_uri( 'assets/images/brand/holiday-kenya-safaris-social-1200x630.png' );
+	$image_type  = 'image/png';
+	$image_alt   = 'Holiday Kenya Safaris official logo';
 	$title       = wp_get_document_title();
 	$description = get_bloginfo( 'description' );
 	$url         = get_pagenum_link( max( 1, (int) get_query_var( 'paged' ) ) );
@@ -46,9 +49,18 @@ function hks_wayfinder_sharing_metadata(): void {
 	if ( is_singular() ) {
 		$url = get_permalink( get_queried_object_id() );
 		if ( ! post_password_required() ) {
-			$excerpt = (string) get_post_field( 'post_excerpt', get_queried_object_id() );
-			if ( '' !== trim( $excerpt ) ) {
-				$description = wp_trim_words( wp_strip_all_tags( strip_shortcodes( $excerpt ) ), 35, '…' );
+			if ( class_exists( AmboseliCampaignPage::class, false ) && AmboseliCampaignPage::is_current() ) {
+				$sharing     = AmboseliCampaignPage::sharing_metadata( get_queried_object_id() );
+				$title       = $sharing['title'];
+				$description = $sharing['description'];
+				$image       = $sharing['image'];
+				$image_type  = 'image/jpeg';
+				$image_alt   = $sharing['image_alt'];
+			} else {
+				$excerpt = (string) get_post_field( 'post_excerpt', get_queried_object_id() );
+				if ( '' !== trim( $excerpt ) ) {
+					$description = wp_trim_words( wp_strip_all_tags( strip_shortcodes( $excerpt ) ), 35, '…' );
+				}
 			}
 		}
 	}
@@ -60,14 +72,14 @@ function hks_wayfinder_sharing_metadata(): void {
 	<meta property="og:title" content="<?php echo esc_attr( $title ); ?>">
 	<meta property="og:url" content="<?php echo esc_url( $url ); ?>">
 	<meta property="og:image" content="<?php echo esc_url( $image ); ?>">
-	<meta property="og:image:type" content="image/png">
+	<meta property="og:image:type" content="<?php echo esc_attr( $image_type ); ?>">
 	<meta property="og:image:width" content="1200">
 	<meta property="og:image:height" content="630">
-	<meta property="og:image:alt" content="Holiday Kenya Safaris official logo">
+	<meta property="og:image:alt" content="<?php echo esc_attr( $image_alt ); ?>">
 	<meta name="twitter:card" content="summary_large_image">
 	<meta name="twitter:title" content="<?php echo esc_attr( $title ); ?>">
 	<meta name="twitter:image" content="<?php echo esc_url( $image ); ?>">
-	<meta name="twitter:image:alt" content="Holiday Kenya Safaris official logo">
+	<meta name="twitter:image:alt" content="<?php echo esc_attr( $image_alt ); ?>">
 	<?php if ( '' !== trim( $description ) ) : ?>
 		<meta property="og:description" content="<?php echo esc_attr( $description ); ?>">
 		<meta name="twitter:description" content="<?php echo esc_attr( $description ); ?>">

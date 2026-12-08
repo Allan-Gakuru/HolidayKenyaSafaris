@@ -33,6 +33,23 @@ final class AmboseliCampaignPage {
 		wp_enqueue_script( 'hks-jamhuri-amboseli', get_theme_file_uri( $js ), array(), (string) filemtime( get_theme_file_path( $js ) ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
 	}
 
+	public static function sharing_metadata( int $post_id ): array {
+		$offer = AmboseliCampaign::configuration( $post_id );
+		$price = self::starting_price( $post_id );
+		$title = get_the_title( $post_id );
+		if ( $offer['dates_label'] ) {
+			$title .= ' · ' . $offer['dates_label'];
+		}
+		return array(
+			'title'       => $title,
+			'description' => $price
+				? sprintf( __( 'From KSh %s per person on the shared Land Cruiser safari. Nairobi return, two nights and park entry included.', 'hks-wayfinder' ), number_format_i18n( $price ) )
+				: __( 'Shared Land Cruiser safari with Nairobi return, two nights and park entry included.', 'hks-wayfinder' ),
+			'image'       => set_url_scheme( get_theme_file_uri( 'assets/jamhuri-amboseli/amboseli-elephant-herd-share.jpg' ), 'https' ),
+			'image_alt'   => __( 'A herd of African elephants in Amboseli National Park, Kenya', 'hks-wayfinder' ),
+		);
+	}
+
 	public static function render(): string {
 		if ( ! self::is_current() ) {
 			return '';
@@ -40,12 +57,12 @@ final class AmboseliCampaignPage {
 		$post_id = get_queried_object_id();
 		$headline = get_post_meta( $post_id, 'hks_hero_headline', true ) ?: get_the_title( $post_id );
 		$subhead = get_post_meta( $post_id, 'hks_supporting_copy', true );
-		$price = get_post_meta( $post_id, 'hks_campaign_from_price_ksh', true );
+		$price = self::starting_price( $post_id );
 		$offer = AmboseliCampaign::configuration( $post_id );
 		$occasion = $offer['occasion'];
 		$deadline = $offer['deadline'];
 		$dates_label = $offer['dates_label'];
-		$has_price = is_scalar( $price ) && preg_match( '/^[1-9][0-9]*$/D', (string) $price );
+		$later_departures = AmboseliCampaign::later_departures( $offer['departure'] );
 		$middle_day = $offer['departure'] ? $offer['departure']->modify( '+1 day' ) : null;
 		$middle_heading = 'Jamhuri' === $occasion || ( $middle_day && '12-25' === $middle_day->format( 'm-d' ) )
 			? $occasion . ' in elephant country' : 'A day in elephant country';
@@ -56,9 +73,9 @@ final class AmboseliCampaignPage {
 			array( 'Back to Nairobi', 'Check out after your second night and travel back to Nairobi in your Land Cruiser.', 'day-return', 'A dirt road across the Amboseli landscape' ),
 		);
 		$stays = array(
-			'kilima' => array( 'Take time out on a private veranda between drives. Kilima has both rooms and safari tents, with places to sit out and take in the landscape.', 'A safari tent at Kilima Safari Camp' ),
-			'sopa' => array( 'A classic lodge in the foothills of Kilimanjaro. Cool off in the pool or linger over a meal on the outdoor terrace.', 'A guest room at Amboseli Sopa Lodge' ),
-			'kibo' => array( 'Sleep under canvas with an en-suite bathroom. The open-air dining terrace is a good place to wind down after a drive.', 'Tented accommodation at Kibo Safari Camp' ),
+			'kilima' => array( 'Rooms or safari tents.', 'Take time out on a private veranda between drives, with places to sit out and take in the landscape.', 'A safari tent at Kilima Safari Camp' ),
+			'sopa' => array( 'A classic lodge with a pool.', 'Settle into the foothills of Kilimanjaro and linger over a meal on the outdoor terrace.', 'A guest room at Amboseli Sopa Lodge' ),
+			'kibo' => array( 'En-suite safari tents.', 'Sleep under canvas and wind down after a drive on the open-air dining terrace.', 'Tented accommodation at Kibo Safari Camp' ),
 		);
 
 		ob_start();
@@ -90,7 +107,7 @@ final class AmboseliCampaignPage {
 							<?php if ( $subhead ) : ?><p class="hero-hook"><?php echo esc_html( $subhead ); ?></p><?php endif; ?>
 							<p class="hero-description">Two nights away together, two game drives and Nairobi return in a shared Land Cruiser.</p>
 							<?php if ( $dates_label ) : ?><p class="trip-dates"><?php echo esc_html( $dates_label ); ?></p><?php endif; ?>
-							<?php if ( $has_price ) : ?><?php self::price( $price ); ?><?php endif; ?>
+							<?php if ( $price ) : ?><?php self::price( $price ); ?><?php endif; ?>
 							<div class="hero-actions">
 								<?php self::book_link( $offer['cta_label'], 'hero' ); ?>
 								<a class="button button-secondary" href="#accommodation">Where will I sleep?</a>
@@ -155,15 +172,22 @@ final class AmboseliCampaignPage {
 								<p>Spend two nights with full-board meals at one of these Amboseli stays.</p>
 							</div>
 							<div class="stay-controls" hidden>
+								<span class="stay-browse"><?php esc_html_e( 'Browse all three stays', 'hks-wayfinder' ); ?></span>
 								<button type="button" data-hks-stay-prev aria-controls="amboseli-stays" aria-label="Previous accommodation"><span aria-hidden="true"></span></button>
 								<button type="button" data-hks-stay-next aria-controls="amboseli-stays" aria-label="Next accommodation"><span aria-hidden="true"></span></button>
 							</div>
 						</div>
 						<div class="stays" id="amboseli-stays" role="region" aria-labelledby="stay-title" tabindex="0">
 							<?php foreach ( AmboseliCampaign::accommodations() as $key => $name ) : ?>
+								<?php list( $summary, $description, $alt ) = $stays[ $key ]; ?>
 								<article class="stay">
-									<img src="<?php echo esc_url( self::media_url( 'stay-' . $key ) ); ?>" width="720" height="450" alt="<?php echo esc_attr( $stays[ $key ][1] ); ?>" loading="lazy" decoding="async">
-									<div class="stay-copy"><h3><?php echo esc_html( $name ); ?></h3><p><?php echo esc_html( $stays[ $key ][0] ); ?></p></div>
+									<img src="<?php echo esc_url( self::media_url( 'stay-' . $key ) ); ?>" width="720" height="450" alt="<?php echo esc_attr( $alt ); ?>" loading="lazy" decoding="async">
+									<div class="stay-copy">
+										<h3><?php echo esc_html( $name ); ?></h3>
+										<p class="stay-highlight"><?php echo esc_html( $summary ); ?></p>
+										<p><?php echo esc_html( $description ); ?></p>
+										<a class="button stay-request" href="#booking" data-hks-amboseli-book="accommodation" data-hks-stay="<?php echo esc_attr( $key ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'Request this stay at %s', 'hks-wayfinder' ), $name ) ); ?>"><?php esc_html_e( 'Request this stay', 'hks-wayfinder' ); ?></a>
+									</div>
 								</article>
 							<?php endforeach; ?>
 						</div>
@@ -175,8 +199,8 @@ final class AmboseliCampaignPage {
 					<div class="shell editorial-grid offer-grid">
 						<div>
 							<h2 id="offer-title">What your safari includes</h2>
-							<?php if ( $has_price ) : ?><?php self::price( $price ); ?><?php endif; ?>
-							<p class="price-note"><?php if ( $has_price ) : ?>The starting price is for the joining safari. <?php endif; ?>Choose a private safari in the form if you’d prefer a Land Cruiser for your party. We’ll confirm its price separately.</p>
+							<?php if ( $price ) : ?><?php self::price( $price ); ?><?php endif; ?>
+							<p class="price-note"><?php if ( $price ) : ?>The starting price is for the joining safari. <?php endif; ?>Choose a private safari in the form if you’d prefer a Land Cruiser for your party. We’ll confirm its price separately.</p>
 							<?php self::book_link( $offer['cta_label'], 'offer' ); ?>
 						</div>
 						<div class="offer-details">
@@ -214,6 +238,16 @@ final class AmboseliCampaignPage {
 							<details><summary>How does the joining safari work?</summary><p>You’ll travel with other guests in the Land Cruiser. The safari starts and ends in Nairobi.</p></details>
 							<details><summary>How is my accommodation confirmed?</summary><p>Choose your preferred stay when you book. We’ll confirm the property, room type and total price with you before payment.</p></details>
 							<details><summary>What if I’m travelling with children?</summary><p>Include their number and ages so we can confirm room arrangements and pricing for your party.</p></details>
+							<?php if ( $later_departures ) : ?>
+								<details>
+									<summary><?php esc_html_e( 'Can I go on a later Amboseli departure?', 'hks-wayfinder' ); ?></summary>
+									<ul class="faq-departures">
+										<?php foreach ( $later_departures as $departure_id => $departure ) : ?>
+											<li><a href="<?php echo esc_url( get_permalink( $departure_id ) ); ?>"><?php echo esc_html( get_the_title( $departure_id ) ); ?></a> <span><?php echo esc_html( $departure['dates_label'] ); ?></span></li>
+										<?php endforeach; ?>
+									</ul>
+								</details>
+							<?php endif; ?>
 						</div>
 					</div>
 				</section>
@@ -225,6 +259,7 @@ final class AmboseliCampaignPage {
 						<summary>Photography</summary>
 						<p>Stays: <a href="https://madahotels.com/Kilima-safari-camp.html">Kilima Safari Camp / Mada Hotels</a>, <a href="https://www.sopalodges.com/downloads">Amboseli Sopa Lodge</a> and <a href="https://kibosafaricamp.com/photo-gallery/">Kibo Safari Camp</a>.</p>
 						<p>Amboseli: <a href="https://commons.wikimedia.org/wiki/File:Amboseli_national_park_gate.jpg">Janak Bhatta</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), <a href="https://www.pexels.com/photo/elephant-family-on-savannah-26924191/">Kévin et Laurianne Langlais</a> and <a href="https://unsplash.com/photos/a-dirt-road-that-is-next-to-a-body-of-water-HA2ovbI2OqI">Sweder Breet</a>. Photos resized and cropped.</p>
+						<p>Share photo: <a href="https://commons.wikimedia.org/wiki/File:Herd_of_brown_elephants_(32848309077).jpg">Kandukuru Nagarjun</a> (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>), cropped and resized.</p>
 					</details>
 				</div>
 			</footer>
@@ -243,9 +278,14 @@ final class AmboseliCampaignPage {
 		<?php
 	}
 
-	private static function price( $price ): void {
+	private static function starting_price( int $post_id ): int {
+		$price = get_post_meta( $post_id, 'hks_campaign_from_price_ksh', true );
+		return is_scalar( $price ) && preg_match( '/^[1-9][0-9]*$/D', (string) $price ) ? (int) $price : 0;
+	}
+
+	private static function price( int $price ): void {
 		?>
-		<p class="price"><span>From</span> <strong>KSh <?php echo esc_html( number_format_i18n( (int) $price ) ); ?></strong> <span>per person</span></p>
+		<p class="price"><span>From</span> <strong>KSh <?php echo esc_html( number_format_i18n( $price ) ); ?></strong> <span>per person</span></p>
 		<?php
 	}
 

@@ -195,6 +195,7 @@ try {
 			'campaign_id' => $new_years,
 			'form_token' => FormToken::issue( 0, $new_years ),
 			'request_key' => wp_generate_uuid4(),
+			'accommodation_preference' => 'help_me_choose',
 		)
 	);
 	$test_date = '2026-12-29';
@@ -203,9 +204,11 @@ try {
 	$inquiry_id = (int) substr( $result->get_data()['reference'], 4 );
 	check_jamhuri( $new_years === (int) get_post_meta( $inquiry_id, '_hks_inquiry_campaign_id', true ), 'New Year’s requests are attributed to their own campaign.' );
 	check_jamhuri( '1–3 January 2027' === get_post_meta( $inquiry_id, '_hks_inquiry_fixed_trip_dates', true ), 'The stored request has the January trip dates.' );
+	check_jamhuri( 'Help me choose' === get_post_meta( $inquiry_id, '_hks_inquiry_accommodation_preference', true ), 'The saved request stores the readable accommodation preference.' );
 	InquiryNotification::send_saved( $inquiry_id );
 	$body = $mail[0]['message'] ?? '';
 	check_jamhuri( str_contains( $body, 'New Year’s Amboseli Safari' ) && str_contains( $body, '1–3 January 2027' ), 'The background email names the New Year’s package and dates.' );
+	check_jamhuri( str_contains( $body, 'Accommodation preference: Help me choose' ), 'The notification tells the team that the guest wants help choosing a stay.' );
 	echo "New Year’s Amboseli integration checks passed.\n";
 } finally {
 	if ( $inquiry_id ) {

@@ -542,7 +542,19 @@
 		if (amboseliDates !== undefined) {
 			track(root, 'package_view');
 			document.querySelectorAll('[data-hks-amboseli-book], [data-hks-jamhuri-book]').forEach((link) => {
-				link.addEventListener('click', () => {
+				link.addEventListener('click', (event) => {
+					const stay = link.dataset.hksStay;
+					if (stay && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+						const accommodation = form.elements.accommodation_preference;
+						event.preventDefault();
+						formStep.hidden = false;
+						reviewStep.hidden = true;
+						accommodation.value = stay;
+						accommodation.dispatchEvent(new Event('input', { bubbles: true }));
+						if (window.location.hash !== link.hash) window.history.pushState(null, '', link.hash);
+						accommodation.focus({ preventScroll: true });
+						accommodation.scrollIntoView({ block: 'center' });
+					}
 					root.dataset.ctaLocation = link.dataset.hksAmboseliBook ?? link.dataset.hksJamhuriBook;
 					track(root, 'quote_cta_click');
 					track(root, 'quote_form_open');
@@ -654,11 +666,12 @@
 			status.textContent = 'Saving your request…';
 
 			try {
+				const payload = formPayload(form, root, sourceAttribution);
 				const response = await window.fetch(root.dataset.captureEndpoint, {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
 					credentials: 'same-origin',
-					body: JSON.stringify(formPayload(form, root, sourceAttribution))
+					body: JSON.stringify(payload)
 				});
 				const result = await response.json();
 
@@ -667,6 +680,13 @@
 					error.field = result.data && result.data.field ? result.data.field : 'request';
 					error.type = response.status === 429 ? 'rate_limit' : 'server_validation';
 					throw error;
+				}
+
+				track(root, 'quote_inquiry_saved', { request_reference: safeText(result.reference, 30) });
+				track(root, 'quote_form_complete', { traveler_count_bucket: travelerBucket(payload.travelers) });
+				if (amboseliDates !== undefined && payload.accommodation_preference !== form.elements.accommodation_preference.value) {
+					status.textContent = 'Review your request again to save your updated stay.';
+					return;
 				}
 
 				const reviewedPackage = safeText(result.package_label, 160);
@@ -684,8 +704,6 @@
 				reviewStep.hidden = false;
 				reviewStep.setAttribute('tabindex', '-1');
 				reviewStep.focus();
-				track(root, 'quote_inquiry_saved', { request_reference: safeText(result.reference, 30) });
-				track(root, 'quote_form_complete', { traveler_count_bucket: travelerBucket(formPayload(form, root, {}).travelers) });
 			} catch (error) {
 				status.textContent = error.message || 'We could not save your request. Please try again.';
 				track(root, 'quote_form_error', { field_name: safeText(error.field || 'request', 40), error_type: safeText(error.type || 'network', 40) });

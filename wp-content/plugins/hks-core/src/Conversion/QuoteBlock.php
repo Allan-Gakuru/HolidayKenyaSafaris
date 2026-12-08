@@ -162,7 +162,7 @@ final class QuoteBlock {
 									<div class="hks-inquiry__grid" data-hks-age-fields></div>
 								</fieldset>
 								<div class="hks-inquiry__grid">
-									<?php self::select_input( $instance_id, 'accommodation_preference', __( 'Choose your accommodation', 'hks-core' ), AmboseliCampaign::accommodations(), true ); ?>
+									<?php self::select_input( $instance_id, 'accommodation_preference', __( 'Choose your accommodation', 'hks-core' ), AmboseliCampaign::accommodation_preferences(), true, __( 'Tell us which stay you prefer. We’ll confirm the property, room type and total before you pay.', 'hks-core' ) ); ?>
 									<?php self::select_input( $instance_id, 'vehicle_preference', __( 'Which safari would you prefer?', 'hks-core' ), AmboseliCampaign::safari_types(), true, __( '(Joining is shared. Private is for your party.)', 'hks-core' ) ); ?>
 								</div>
 							<?php elseif ( $christmas ) : ?>

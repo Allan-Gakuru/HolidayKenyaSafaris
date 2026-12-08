@@ -194,6 +194,30 @@ final class AmboseliCampaign implements Module {
 		);
 	}
 
+	public static function accommodation_preferences(): array {
+		return self::accommodations() + array( 'help_me_choose' => __( 'Help me choose', 'hks-core' ) );
+	}
+
+	/** Find the later public departures to suggest in the campaign FAQ. */
+	public static function later_departures( ?\DateTimeImmutable $current_departure ): array {
+		if ( ! $current_departure ) {
+			return array();
+		}
+		$departures = array();
+		foreach ( array( self::CHRISTMAS_OPTION, self::NEW_YEARS_OPTION ) as $option ) {
+			$post_id = (int) get_option( $option );
+			if ( ! self::has_editable_dates( $post_id ) || 'publish' !== get_post_status( $post_id ) || get_post_field( 'post_password', $post_id ) ) {
+				continue;
+			}
+			$offer = self::configuration( $post_id );
+			if ( $offer['departure'] && $offer['departure'] > $current_departure ) {
+				$departures[ $post_id ] = $offer;
+			}
+		}
+		uasort( $departures, static fn( $left, $right ) => $left['departure'] <=> $right['departure'] );
+		return $departures;
+	}
+
 	public static function safari_types(): array {
 		return array(
 			'joining' => __( 'Joining safari', 'hks-core' ),

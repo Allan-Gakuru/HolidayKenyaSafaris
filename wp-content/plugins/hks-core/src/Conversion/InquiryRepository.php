@@ -461,7 +461,7 @@ final class InquiryRepository {
 	/** Validate the genuine options and conditionally required child ages server-side. */
 	private function validate_amboseli_booking( array $payload, int $travelers ) {
 		$values = array();
-		foreach ( array( 'accommodation_preference' => AmboseliCampaign::accommodations(), 'vehicle_preference' => AmboseliCampaign::safari_types() ) as $field => $choices ) {
+		foreach ( array( 'accommodation_preference' => AmboseliCampaign::accommodation_preferences(), 'vehicle_preference' => AmboseliCampaign::safari_types() ) as $field => $choices ) {
 			$selection = $payload[ $field ] ?? '';
 			if ( ! is_string( $selection ) || ! isset( $choices[ $selection ] ) ) {
 				return $this->error( $field, __( 'Choose one of the available options.', 'hks-core' ) );

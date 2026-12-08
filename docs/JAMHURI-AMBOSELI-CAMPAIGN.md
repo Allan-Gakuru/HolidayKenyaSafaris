@@ -17,5 +17,6 @@ The proposed refund guarantee remains an editorial decision. The draft describes
 | Day 1 | [Amboseli National Park entrance](https://commons.wikimedia.org/wiki/File:Amboseli_national_park_gate.jpg) by Janak Bhatta, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). |
 | Day 2 | [Elephant Family on Savannah](https://www.pexels.com/photo/elephant-family-on-savannah-26924191/) by Kévin et Laurianne Langlais, [Pexels licence](https://www.pexels.com/license/). |
 | Day 3 | [Amboseli road](https://unsplash.com/photos/a-dirt-road-that-is-next-to-a-body-of-water-HA2ovbI2OqI) by Sweder Breet, [Unsplash licence](https://unsplash.com/license). |
+| Share preview | [Herd of brown elephants](https://commons.wikimedia.org/wiki/File:Herd_of_brown_elephants_(32848309077).jpg), photographed in Amboseli National Park by Kandukuru Nagarjun and cropped to 1200 × 630, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). |
 
 The property photographs are sourced references for the draft. Confirm their reuse before editorial publication. The itinerary images are resized and cropped for display. An editor can assign a different Campaign Lead Image in WordPress.
