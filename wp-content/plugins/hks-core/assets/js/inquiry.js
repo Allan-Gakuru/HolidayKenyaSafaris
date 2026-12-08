@@ -140,9 +140,10 @@
 		update();
 	}
 
-	function initMobileFieldScroll(form) {
+	function initMobileDialogFieldScroll(form, dialog) {
 		const mobile = window.matchMedia('(max-width: 38rem), (pointer: coarse)');
-		const panel = form.closest('dialog')?.querySelector('.hks-inquiry__panel');
+		const panel = dialog.querySelector('.hks-inquiry__panel');
+		if (!panel) return;
 		let frame;
 		function alignField() {
 			cancelAnimationFrame(frame);
@@ -157,14 +158,10 @@
 				if (!field) return;
 				const viewport = window.visualViewport;
 				const top = viewport?.offsetTop || 0;
-				if (panel) {
-					// Allow even the final field to reach the top of the scrolling panel.
-					form.style.paddingBottom = (viewport?.height || window.innerHeight) + 'px';
-					const target = Math.max(top, panel.getBoundingClientRect().top) + 20;
-					panel.scrollBy({ top: field.getBoundingClientRect().top - target, behavior: 'instant' });
-				} else {
-					window.scrollBy({ top: field.getBoundingClientRect().top - top - 96, behavior: 'instant' });
-				}
+				// Allow even the final field to reach the top of the scrolling panel.
+				form.style.paddingBottom = (viewport?.height || window.innerHeight) + 'px';
+				const target = Math.max(top, panel.getBoundingClientRect().top) + 20;
+				panel.scrollBy({ top: field.getBoundingClientRect().top - target, behavior: 'instant' });
 			});
 		}
 		form.addEventListener('focusin', alignField);
@@ -172,7 +169,7 @@
 		// Mobile keyboards can resize the visible viewport after focus has fired.
 		window.visualViewport?.addEventListener('resize', alignField);
 		window.addEventListener('resize', alignField);
-		form.closest('dialog')?.addEventListener('close', () => {
+		dialog.addEventListener('close', () => {
 			cancelAnimationFrame(frame);
 			form.style.removeProperty('padding-bottom');
 		});
@@ -530,7 +527,6 @@
 		const validation = initValidation(form, status);
 		initChildAges(form, validation);
 		initDatePicker(form);
-		initMobileFieldScroll(form);
 
 		const requestKey = form.elements.request_key;
 		const startedAt = form.elements.started_at;
@@ -628,6 +624,7 @@
 		}
 
 		if (!inline) {
+			initMobileDialogFieldScroll(form, dialog);
 			trigger.addEventListener('click', openDialog);
 			close.addEventListener('click', closeDialog);
 			dialog.addEventListener('click', function (event) {

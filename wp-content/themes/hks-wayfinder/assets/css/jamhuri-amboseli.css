@@ -35,7 +35,7 @@ button, summary { cursor: pointer; }
 a { color: var(--teal); text-underline-offset: .22em; }
 ::selection { background: #f8daa0; color: var(--navy); }
 :focus-visible { outline: 3px solid var(--teal); outline-offset: 4px; }
-#main-content, #accommodation, input, summary { scroll-margin-top: calc(var(--header-height) + .75rem); }
+#main-content, #accommodation, input, select, summary { scroll-margin-top: calc(var(--header-height) + .75rem); }
 [hidden] { display: none !important; }
 
 h1, h2, h3, p, ol, ul, figure { margin: 0; }
