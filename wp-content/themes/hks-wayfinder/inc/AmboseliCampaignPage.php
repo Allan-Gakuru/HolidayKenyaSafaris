@@ -12,6 +12,7 @@ final class AmboseliCampaignPage {
 	public static function register(): void {
 		register_block_type( 'hks-wayfinder/jamhuri-amboseli', array( 'api_version' => 3, 'render_callback' => array( self::class, 'render' ) ) );
 		add_filter( 'single_template_hierarchy', array( self::class, 'template' ) );
+		add_action( 'wp_enqueue_scripts', array( self::class, 'remove_unused_assets' ), 100 );
 	}
 
 	public static function is_current(): bool {
@@ -30,7 +31,49 @@ final class AmboseliCampaignPage {
 		$js  = 'assets/js/jamhuri-amboseli.js';
 		wp_enqueue_style( 'hks-inquiry' );
 		wp_enqueue_style( 'hks-jamhuri-amboseli', get_theme_file_uri( $css ), array( 'hks-inquiry' ), (string) filemtime( get_theme_file_path( $css ) ) );
+		// Let WordPress inline these small stylesheets within its size budget.
+		// This avoids two render-blocking requests on a first mobile visit while
+		// retaining dependency order, URL rewriting and the external-file fallback.
+		wp_style_add_data( 'hks-inquiry', 'path', HKS_CORE_PATH . 'assets/css/inquiry.css' );
+		wp_style_add_data( 'hks-jamhuri-amboseli', 'path', get_theme_file_path( $css ) );
 		wp_enqueue_script( 'hks-jamhuri-amboseli', get_theme_file_uri( $js ), array(), (string) filemtime( get_theme_file_path( $js ) ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
+	}
+
+	/** These standalone templates contain no core blocks or emoji artwork. */
+	public static function remove_unused_assets(): void {
+		if ( ! self::is_current() ) {
+			return;
+		}
+		remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
+		remove_action( 'wp_print_styles', 'print_emoji_styles' );
+		wp_dequeue_style( 'wp-emoji-styles' );
+		wp_dequeue_style( 'wp-block-library' );
+		wp_dequeue_style( 'wp-block-library-theme' );
+		// Keep global styles: they supply the existing typography and form tokens.
+	}
+
+	/** Discover the exact hero candidate and local font before parsing the page. */
+	public static function preload_critical_assets(): void {
+		$post_id = get_queried_object_id();
+		if ( has_post_thumbnail( $post_id ) ) {
+			$image_id = get_post_thumbnail_id( $post_id );
+			$src = wp_get_attachment_image_url( $image_id, 'large' );
+			$srcset = wp_get_attachment_image_srcset( $image_id, 'large' );
+			if ( $src ) {
+				?>
+				<link rel="preload" as="image" href="<?php echo esc_url( $src ); ?>" fetchpriority="high"<?php if ( $srcset ) : ?> imagesrcset="<?php echo esc_attr( $srcset ); ?>" imagesizes="(min-width: 54rem) 57vw, 100vw"<?php endif; ?>>
+				<?php
+			}
+		} else {
+			// Mutually exclusive media queries match the <picture> source exactly.
+			?>
+			<link rel="preload" as="image" type="image/webp" href="<?php echo esc_url( self::media_url( 'hero-mobile' ) ); ?>" media="(max-width: 45rem)" fetchpriority="high">
+			<link rel="preload" as="image" type="image/webp" href="<?php echo esc_url( self::media_url( 'hero-camp' ) ); ?>" media="not all and (max-width: 45rem)" fetchpriority="high">
+			<?php
+		}
+		?>
+		<link rel="preload" as="font" type="font/woff2" href="<?php echo esc_url( get_theme_file_uri( 'assets/fonts/montserrat-latin-variable.woff2' ) ); ?>" crossorigin>
+		<?php
 	}
 
 	public static function sharing_metadata( int $post_id ): array {
@@ -181,7 +224,7 @@ final class AmboseliCampaignPage {
 							<?php foreach ( AmboseliCampaign::accommodations() as $key => $name ) : ?>
 								<?php list( $summary, $description, $alt ) = $stays[ $key ]; ?>
 								<article class="stay">
-									<img src="<?php echo esc_url( self::media_url( 'stay-' . $key ) ); ?>" width="720" height="450" alt="<?php echo esc_attr( $alt ); ?>" loading="lazy" decoding="async">
+									<img src="<?php echo esc_url( self::media_url( 'stay-' . $key ) ); ?>" srcset="<?php echo esc_url( self::media_url( 'stay-' . $key . '-560' ) ); ?> 560w, <?php echo esc_url( self::media_url( 'stay-' . $key ) ); ?> 720w" sizes="auto, (max-width: 45.99rem) min(86vw, 352px), 33vw" width="720" height="450" alt="<?php echo esc_attr( $alt ); ?>" loading="lazy" decoding="async">
 									<div class="stay-copy">
 										<h3><?php echo esc_html( $name ); ?></h3>
 										<p class="stay-highlight"><?php echo esc_html( $summary ); ?></p>

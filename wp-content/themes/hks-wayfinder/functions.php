@@ -79,6 +79,7 @@ add_action( 'template_redirect', 'hks_wayfinder_enable_output_compression', 0 );
  */
 function hks_wayfinder_preload_primary_image(): void {
 	if ( \HKS_Wayfinder\AmboseliCampaignPage::is_current() ) {
+		\HKS_Wayfinder\AmboseliCampaignPage::preload_critical_assets();
 		return;
 	}
 	$image_id = 0;
