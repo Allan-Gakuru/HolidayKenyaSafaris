@@ -1,5 +1,9 @@
 # Confirmed Decisions
 
+## Children in every quote request — 2026-12-09
+
+Every shared quote form now includes one optional child count and asks for each child's age on departure when children are entered. This applies to Tours, Campaigns, article quote dialogs and Group Travel. Ages accept whole years from 0 to 17, using 0 for infants. These are inquiry answers, not child-pricing rules. Counts and ages appear in the reviewed message, private inquiry and team notification. The Christmas coast Campaign's separate required **Number of children (under 13)** field is removed and replaced by the same shared optional count and ages; its adult count remains required. No new script bundle, library or network request is added.
+
 ## Amboseli campaign loading — 2026-12-09
 
 The three standalone Amboseli pages preload their responsive hero and local Montserrat font. Their small page and inquiry stylesheets use WordPress's native bounded CSS inlining. Only these templates omit unused core block-library and emoji assets, while retaining global typography, form styles and all conversion tracking. The property cards offer additional 560-pixel WebP images without replacing the existing larger images. See [live measurements and release checks](docs/AMBOSELI-PERFORMANCE.md).

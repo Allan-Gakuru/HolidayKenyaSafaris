@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 const source = fs.readFileSync(new URL('../wp-content/plugins/hks-core/assets/js/inquiry.js', import.meta.url), 'utf8');
-class FormDataFixture { constructor(form) { this.values = form.values; } get(key) { return this.values[key] ?? null; } }
+class FormDataFixture { constructor(form) { this.values = form.values; } get(key) { return this.values[key] ?? null; } getAll(key) { return this.values[key] ?? []; } }
 const context = vm.createContext({ FormData: FormDataFixture, api: {}, document: { querySelectorAll: () => [] } });
 vm.runInContext(source.replace("document.querySelectorAll('[data-hks-inquiry]').forEach(init);", 'Object.assign(api, { buildMessage, formPayload });'), context);
 const form = { elements: {}, values: { name: 'Fixture Traveller', phone: '0712345678', email: 'fixture@example.test', travelers: '2', tour_id: '1', campaign_id: '2' } };
@@ -25,7 +25,7 @@ const family = { elements: { adults: { value: '2' }, children: { value: '1' }, f
 delete family.values.travelers;
 const familyRoot = { dataset: { pageType: 'campaign', hksChristmasCoast: 'true' } };
 const familyMessage = context.api.buildMessage(family, 'Coast', 'HKS-000003', { christmasCoast: true });
-assert(familyMessage.includes('Adults: 2.') && familyMessage.includes('Children (under 13): 1.'));
+assert(familyMessage.includes('Adults: 2.') && familyMessage.includes('Children: 1.'));
 assert(familyMessage.includes('Family activities: Beach games for the kids.'));
 assert(!familyMessage.includes('Travelers:') && familyMessage.split('Adults:').length === 2);
 const familyPayload = context.api.formPayload(family, familyRoot, {});
@@ -35,7 +35,7 @@ assert.equal(familyPayload.family_activities, 'Beach games for the kids');
 family.values.children = '0'; family.elements.children.value = '0';
 assert.equal(context.api.formPayload(family, familyRoot, {}).children, 0);
 assert.equal(context.api.formPayload(family, familyRoot, {}).travelers, 2);
-assert(context.api.buildMessage(family, 'Coast', 'HKS-000003', { christmasCoast: true }).includes('Children (under 13): 0.'));
+assert(context.api.buildMessage(family, 'Coast', 'HKS-000003', { christmasCoast: true }).includes('Children: 0.'));
 family.values.family_activities = ''; family.elements.family_activities.value = '';
 assert(!context.api.buildMessage(family, 'Coast', 'HKS-000003', { christmasCoast: true }).includes('Family activities:'));
 family.values.family_activities = 'x'.repeat(400);
@@ -43,3 +43,25 @@ assert.equal(context.api.formPayload(family, familyRoot, {}).family_activities.l
 assert(normal.includes('Travelers: 2.') && !normal.includes('Children (under 13)'));
 assert(!('family_activities' in context.api.formPayload(form, root, {})));
 console.log('Christmas family intake: 13 message and payload checks passed.');
+
+for (const [fixture, fixtureRoot, messageContext] of [
+ [form, root, { pageType: 'tour' }],
+ [family, familyRoot, { christmasCoast: true }],
+]) {
+ fixture.elements.children = { value: '2' };
+ fixture.values.children = '2';
+ fixture.values['child_ages[]'] = ['0', '17'];
+ const childMessage = context.api.buildMessage(fixture, 'Family Trip', 'HKS-000004', messageContext);
+ assert(childMessage.includes('Children: 2.') && childMessage.includes('Children’s ages on departure: 0, 17.'));
+ assert.equal(childMessage.split('Children:').length, 2);
+ assert(!childMessage.includes('under 13'));
+ assert.equal(JSON.stringify(context.api.formPayload(fixture, fixtureRoot, {}).child_ages), '["0","17"]');
+ fixture.values.children = '';
+ fixture.elements.children.value = '';
+ fixture.values['child_ages[]'] = [];
+ const withoutChildren = context.api.buildMessage(fixture, 'Family Trip', 'HKS-000004', messageContext);
+ assert(!withoutChildren.includes('Children:') && !withoutChildren.includes('Children’s ages'));
+ assert.equal(context.api.formPayload(fixture, fixtureRoot, {}).children, '');
+ assert.equal(JSON.stringify(context.api.formPayload(fixture, fixtureRoot, {}).child_ages), '[]');
+}
+console.log('Global child message and payload checks passed, including infants and teenagers.');

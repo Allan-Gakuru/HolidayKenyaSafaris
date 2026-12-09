@@ -33,9 +33,11 @@ At minimum, a qualified website inquiry contains:
 - Preferred date or travel month.
 - Number of travelers.
 
+Every shared quote form also offers an optional child count. Entering children reveals one age field per child, measured on departure (0–17 years; 0 for infants). The total includes adults and children. These answers are validated, stored privately, included in the reviewed message and queued team notification, and omitted from analytics. Christmas coast derives its total from its required adult count plus this optional child count.
+
 Where relevant, also collect:
 
-- Adults and children.
+- An optional adult count where enabled for the Tour, without duplicating the shared child fields.
 - Kenyan resident/citizen or non-resident status.
 - Departure town.
 - Preferred vehicle.

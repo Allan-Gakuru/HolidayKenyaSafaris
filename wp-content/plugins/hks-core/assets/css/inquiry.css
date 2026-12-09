@@ -1,3 +1,14 @@
+.hks-inquiry__child-ages {
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.hks-inquiry__child-ages legend { padding: 0; font-weight: 700; }
+.hks-inquiry__child-ages p { margin-bottom: 0.6rem; font-size: 0.875rem; }
+.hks-inquiry__child-ages .hks-inquiry__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
 .hks-inquiry {
 	--hks-navy: var(--wp--preset--color--midnight-navy, #182b3a);
 	--hks-teal: var(--wp--preset--color--lake-teal, #2c7a78);

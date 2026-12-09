@@ -76,7 +76,7 @@ final class InquiryAdmin {
 			__( 'Travelers', 'hks-core' )                => $this->meta( $post->ID, 'travelers' ),
 			__( 'Departure town', 'hks-core' )           => $this->meta( $post->ID, 'departure_town' ),
 			__( 'Adults', 'hks-core' )                   => $this->meta( $post->ID, 'adults' ),
-			( '1' === $this->meta( $post->ID, 'family_intake' ) ? __( 'Children (under 13)', 'hks-core' ) : __( 'Children', 'hks-core' ) ) => $this->meta( $post->ID, 'children' ),
+			__( 'Children', 'hks-core' )                 => $this->meta( $post->ID, 'children' ),
 			__( 'Children’s ages', 'hks-core' )          => $this->meta( $post->ID, 'child_ages' ),
 			__( 'Family activities', 'hks-core' )        => $this->meta( $post->ID, 'family_activities' ),
 			__( 'Residency', 'hks-core' )                => $this->meta( $post->ID, 'residency' ),

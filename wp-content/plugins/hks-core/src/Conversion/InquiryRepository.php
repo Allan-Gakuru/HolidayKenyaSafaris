@@ -354,13 +354,14 @@ final class InquiryRepository {
 		$travelers       = absint( $payload['travelers'] ?? 0 );
 		$family_intake   = $context['family_intake'] ?? false;
 		if ( $family_intake ) {
-			foreach ( array( 'adults' => 1, 'children' => 0 ) as $field => $minimum ) {
-				$count = $payload[ $field ] ?? null;
-				if ( ! ( is_int( $count ) || is_string( $count ) ) || ! preg_match( '/^(0|[1-9][0-9]?)$/D', (string) $count ) || (int) $count < $minimum ) {
-					return $this->error( $field, 'adults' === $field ? __( 'Enter the number of adults, from 1 to 99.', 'hks-core' ) : __( 'Enter the number of children under 13, from 0 to 99.', 'hks-core' ) );
-				}
+			if ( ! self::whole_in_range( $payload['adults'] ?? null, 1, 99 ) ) {
+				return $this->error( 'adults', __( 'Enter the number of adults, from 1 to 99.', 'hks-core' ) );
 			}
-			$travelers = (int) $payload['adults'] + (int) $payload['children'];
+			$child_count = $payload['children'] ?? '';
+			if ( '' !== $child_count && ! self::whole_in_range( $child_count, 0, 99 ) ) {
+				return $this->error( 'children', __( 'Enter the number of children, from 0 to 99.', 'hks-core' ) );
+			}
+			$travelers = (int) $payload['adults'] + (int) $child_count;
 			if ( $travelers > $traveler_limit ) {
 				return $this->error( 'children', __( 'The total number of adults and children must be 99 or fewer.', 'hks-core' ) );
 			}
@@ -408,12 +409,16 @@ final class InquiryRepository {
 		if ( $family_intake ) {
 			$values['family_intake'] = true;
 			$values['adults'] = (int) $payload['adults'];
-			$values['children'] = (int) $payload['children'];
 			$values['family_activities'] = $this->text( $payload['family_activities'] ?? '', 300 );
 		}
+		$children = $this->validate_children( $payload, $travelers );
+		if ( is_wp_error( $children ) ) {
+			return $children;
+		}
+		$values += $children;
 
 		foreach ( self::OPTIONAL_FIELDS as $field ) {
-			if ( 'family_activities' === $field || ( $family_intake && in_array( $field, array( 'adults', 'children' ), true ) ) ) {
+			if ( in_array( $field, array( 'family_activities', 'children' ), true ) || ( $family_intake && 'adults' === $field ) ) {
 				continue;
 			}
 			if ( ! $this->optional_field_allowed( $field, $allowed_questions ) ) {
@@ -448,7 +453,7 @@ final class InquiryRepository {
 			}
 		}
 		if ( isset( $context['fixed_trip_dates'] ) ) {
-			$booking = $this->validate_amboseli_booking( $payload, $travelers );
+			$booking = $this->validate_amboseli_booking( $payload );
 			if ( is_wp_error( $booking ) ) {
 				return $booking;
 			}
@@ -458,8 +463,8 @@ final class InquiryRepository {
 		return $values;
 	}
 
-	/** Validate the genuine options and conditionally required child ages server-side. */
-	private function validate_amboseli_booking( array $payload, int $travelers ) {
+	/** Validate the genuine Amboseli booking options server-side. */
+	private function validate_amboseli_booking( array $payload ) {
 		$values = array();
 		foreach ( array( 'accommodation_preference' => AmboseliCampaign::accommodation_preferences(), 'vehicle_preference' => AmboseliCampaign::safari_types() ) as $field => $choices ) {
 			$selection = $payload[ $field ] ?? '';
@@ -468,9 +473,13 @@ final class InquiryRepository {
 			}
 			$values[ $field ] = $choices[ $selection ];
 		}
+		return $values;
+	}
 
+	/** Validate optional child counts and one departure age for each child. */
+	private function validate_children( array $payload, int $travelers ) {
 		$children = $payload['children'] ?? '';
-		if ( '' !== $children && ! self::whole_in_range( $children, 0, $travelers ) ) {
+		if ( '' !== $children && ! self::whole_in_range( $children, 0, min( 99, $travelers ) ) ) {
 			return $this->error( 'children', __( 'Enter a whole child count that fits within the total number of travelers.', 'hks-core' ) );
 		}
 		$ages = $payload['child_ages'] ?? array();
@@ -482,10 +491,10 @@ final class InquiryRepository {
 				return $this->error( 'children', __( 'Enter a whole age from 0 to 17 for each child.', 'hks-core' ) );
 			}
 		}
-		$values['children']   = '' === $children ? '' : (int) $children;
-		$values['child_ages'] = implode( ', ', $ages );
-
-		return $values;
+		return array(
+			'children'   => '' === $children ? '' : (int) $children,
+			'child_ages' => implode( ', ', array_map( 'intval', $ages ) ),
+		);
 	}
 
 	private static function whole_in_range( $value, int $minimum, int $maximum ): bool {
@@ -511,6 +520,7 @@ final class InquiryRepository {
 			'_hks_inquiry_email'           => $values['email'],
 			'_hks_inquiry_preferred_date'  => $values['preferred_date'],
 			'_hks_inquiry_travelers'       => $values['travelers'],
+			'_hks_inquiry_child_ages'      => $values['child_ages'],
 			'_hks_inquiry_family_intake'   => ! empty( $values['family_intake'] ) ? '1' : '',
 			'_hks_inquiry_tour_id'         => $context['tour_id'],
 			'_hks_inquiry_campaign_id'     => $context['campaign_id'],
@@ -527,7 +537,6 @@ final class InquiryRepository {
 		}
 		if ( isset( $values['fixed_trip_dates'] ) ) {
 			$meta['_hks_inquiry_fixed_trip_dates'] = $values['fixed_trip_dates'];
-			$meta['_hks_inquiry_child_ages'] = $values['child_ages'];
 		}
 
 		return $meta;

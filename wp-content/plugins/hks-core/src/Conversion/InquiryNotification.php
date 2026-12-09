@@ -225,7 +225,7 @@ final class InquiryNotification {
 			'fixed_trip_dates'      => __( 'Trip dates', 'hks-core' ),
 			'departure_town'          => __( 'Departure town', 'hks-core' ),
 			'adults'                  => __( 'Adults', 'hks-core' ),
-			'children'                => ! empty( $values['family_intake'] ) ? __( 'Children (under 13)', 'hks-core' ) : __( 'Children', 'hks-core' ),
+			'children'                => __( 'Children', 'hks-core' ),
 			'child_ages'               => __( 'Children’s ages', 'hks-core' ),
 			'residency'               => __( 'Residency', 'hks-core' ),
 			'vehicle_preference'      => __( 'Vehicle preference', 'hks-core' ),

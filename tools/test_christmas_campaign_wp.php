@@ -98,14 +98,14 @@ try {
 		check_christmas( str_contains( $html, 'name="email"' ), 'Contact qualification remains.' );
 		if ( $id === $campaign ) {
 			check_christmas( ! str_contains( $html, 'name="travelers"' ) && substr_count( $html, 'name="adults"' ) === 1 && substr_count( $html, 'name="children"' ) === 1 && str_contains( $html, 'name="family_activities"' ), 'Christmas intake replaces total travelers with adults, children and activities.' );
-			check_christmas( str_contains( $html, 'Number of children (under 13)' ) && str_contains( $html, 'min="0"' ), 'Child count is age-labelled and allows zero.' );
+			check_christmas( str_contains( $html, 'Number of children (optional)' ) && ! str_contains( $html, 'under 13' ) && str_contains( $html, 'data-hks-child-ages' ), 'Christmas uses the shared optional child count and ages with no under-13 field.' );
 		} else {
 			check_christmas( str_contains( $html, 'name="travelers"' ) && ! str_contains( $html, 'name="family_activities"' ), 'Other pages retain existing intake fields.' );
 		}
 	}
 	wp_set_current_user( 0 );
-	$base = array( 'tour_id' => $tour, 'campaign_id' => $campaign, 'form_token' => FormToken::issue( $tour, $campaign ), 'request_key' => wp_generate_uuid4(), 'started_at' => (int) ( microtime( true ) * 1000 ) - 3000, 'name' => 'Fixture Traveller', 'phone' => '0712 345 678', 'email' => 'traveller@example.test', 'travelers' => 99, 'adults' => 2, 'children' => 1, 'family_activities' => 'Beach games for the kids', 'website' => '' );
-	foreach ( array( array( 'adults', 0 ), array( 'adults', -2 ), array( 'adults', 1.5 ), array( 'adults', array( 2 ) ), array( 'children', '' ), array( 'children', -1 ), array( 'children', 1.5 ), array( 'children', true ), array( 'children', 100 ) ) as list( $field, $bad ) ) {
+	$base = array( 'tour_id' => $tour, 'campaign_id' => $campaign, 'form_token' => FormToken::issue( $tour, $campaign ), 'request_key' => wp_generate_uuid4(), 'started_at' => (int) ( microtime( true ) * 1000 ) - 3000, 'name' => 'Fixture Traveller', 'phone' => '0712 345 678', 'email' => 'traveller@example.test', 'travelers' => 99, 'adults' => 2, 'children' => 1, 'child_ages' => array( '17' ), 'family_activities' => 'Beach games for the kids', 'website' => '' );
+	foreach ( array( array( 'adults', 0 ), array( 'adults', -2 ), array( 'adults', 1.5 ), array( 'adults', array( 2 ) ), array( 'children', -1 ), array( 'children', 1.5 ), array( 'children', true ), array( 'children', 100 ) ) as list( $field, $bad ) ) {
 		$response = christmas_request( array_replace( $base, array( $field => $bad ) ) );
 		check_christmas( 422 === $response->get_status() && $response->get_data()['data']['field'] === $field, 'Malformed family count is rejected without coercion.' );
 	}
@@ -120,9 +120,9 @@ try {
 	check_christmas( 200 === christmas_request( $base + array( 'preferred_date' => 'forged date' ) )->get_status() && '' === get_post_meta( $id, '_hks_inquiry_preferred_date', true ), 'Out-of-scope dates are discarded.' );
 	check_christmas( InquiryNotification::send_saved( $id ) && count( $mail ) === 1, 'Background notification is accepted.' );
 	check_christmas( ! str_contains( $mail[0]['message'], 'Preferred travel date' ) && str_contains( $mail[0]['message'], 'Christmas coast advance saver' ), 'Team notification has offer context and no blank date line.' );
-	check_christmas( str_contains( $mail[0]['message'], 'Children (under 13): 1' ) && str_contains( $mail[0]['message'], 'Family activities: Beach games for the kids' ), 'Queued team email retains the age band and activities.' );
+	check_christmas( str_contains( $mail[0]['message'], 'Children: 1' ) && str_contains( $mail[0]['message'], 'Children’s ages: 17' ) && ! str_contains( $mail[0]['message'], 'under 13' ) && str_contains( $mail[0]['message'], 'Family activities: Beach games for the kids' ), 'Queued team email retains actual child ages and activities without an age band.' );
 	check_christmas( InquiryNotification::send_saved( $id ) && count( $mail ) === 1, 'Repeated notification is deduplicated.' );
-	$zero = christmas_request( array_replace( $base, array( 'children' => 0, 'family_activities' => '', 'request_key' => wp_generate_uuid4() ) ) );
+	$zero = christmas_request( array_replace( $base, array( 'children' => 0, 'child_ages' => array(), 'family_activities' => '', 'request_key' => wp_generate_uuid4() ) ) );
 	check_christmas( 201 === $zero->get_status(), 'A family with no children and no activities can inquire.' );
 	$zero_id = (int) substr( $zero->get_data()['reference'], 4 ); $inquiries[] = $zero_id;
 	check_christmas( '0' === get_post_meta( $zero_id, '_hks_inquiry_children', true ) && 2 === (int) get_post_meta( $zero_id, '_hks_inquiry_travelers', true ), 'Zero children survives storage without inflating the total.' );
@@ -130,6 +130,12 @@ try {
 	check_christmas( 201 === $ordinary->get_status(), 'Ordinary Campaign still accepts its normal traveler total and travel date.' );
 	$ordinary_id = (int) substr( $ordinary->get_data()['reference'], 4 ); $inquiries[] = $ordinary_id;
 	check_christmas( 99 === (int) get_post_meta( $ordinary_id, '_hks_inquiry_travelers', true ) && '' === get_post_meta( $ordinary_id, '_hks_inquiry_family_activities', true ) && '' === get_post_meta( $ordinary_id, '_hks_inquiry_family_intake', true ), 'Client flags cannot apply family intake or activities to another Campaign.' );
+	check_christmas( '17' === get_post_meta( $ordinary_id, '_hks_inquiry_child_ages', true ) && '1' === get_post_meta( $ordinary_id, '_hks_inquiry_children', true ), 'Ordinary quote inquiries save the global child count and actual ages.' );
+	check_christmas( InquiryNotification::send_saved( $ordinary_id ) && str_contains( $mail[1]['message'], 'Children’s ages: 17' ), 'The normal quote notification includes the saved ages.' );
+	$revised = array_replace( $base, array( 'campaign_id' => $normal, 'form_token' => FormToken::issue( $tour, $normal ), 'request_key' => get_post_meta( $ordinary_id, '_hks_inquiry_request_key', true ), 'preferred_date' => wp_date( 'd-m-Y', time() + 30 * DAY_IN_SECONDS ), 'children' => '', 'child_ages' => array() ) );
+	check_christmas( 200 === christmas_request( $revised )->get_status(), 'Revised normal request reuses the saved record.' );
+	check_christmas( '' === get_post_meta( $ordinary_id, '_hks_inquiry_child_ages', true ) && '' === get_post_meta( $ordinary_id, '_hks_inquiry_children', true ), 'Removing children clears the old count and ages.' );
+	check_christmas( InquiryNotification::send_saved( $ordinary_id ) && count( $mail ) === 3 && ! str_contains( $mail[2]['message'], 'Children’s ages:' ), 'Changed child details produce a fresh notification without stale ages.' );
 	foreach ( array( $normal, 0 ) as $other ) {
 		$payload = array_replace( $base, array( 'campaign_id' => $other, 'form_token' => FormToken::issue( $tour, $other ), 'request_key' => wp_generate_uuid4(), 'collects_date' => false, 'hksChristmasCoast' => true ) );
 		$response = christmas_request( $payload );

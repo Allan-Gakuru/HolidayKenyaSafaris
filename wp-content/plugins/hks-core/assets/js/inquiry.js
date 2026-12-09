@@ -102,9 +102,13 @@
 		const fields = fieldset.querySelector('[data-hks-age-fields]');
 		const total = form.elements.travelers;
 		const children = form.elements.children;
+		const adults = form.elements.adults;
+		const maximum = Number(children.max) || 99;
 
 		function update() {
-			const limit = total.validity.valid && total.value ? total.valueAsNumber : 99;
+			const limit = total?.validity.valid && total.value
+				? Math.min(maximum, total.valueAsNumber)
+				: (!total && adults?.validity.valid && adults.value ? Math.max(0, maximum - adults.valueAsNumber) : maximum);
 			children.max = String(limit);
 			const count = children.valueAsNumber;
 			const show = Number.isInteger(count) && count > 0 && count <= limit;
@@ -135,7 +139,8 @@
 			}
 		}
 
-		total.addEventListener('input', update);
+		if (total) total.addEventListener('input', update);
+		if (!total && adults) adults.addEventListener('input', update);
 		children.addEventListener('input', update);
 		update();
 	}
@@ -429,8 +434,7 @@
 			'',
 			'I am interested in ' + packageLabel + '.',
 			...(context.christmasCoast ? [
-				'Adults: ' + safeText(data.get('adults'), 2) + '.',
-				'Children (under 13): ' + safeText(data.get('children'), 2) + '.'
+				'Adults: ' + safeText(data.get('adults'), 2) + '.'
 			] : ['Travelers: ' + safeText(data.get('travelers'), 3) + '.']),
 			'Phone: ' + safeText(data.get('phone'), 30) + '.',
 			'Email: ' + safeText(data.get('email'), 254) + '.'
@@ -449,10 +453,12 @@
 		};
 
 		Object.keys(optionalLabels).forEach(function (name) {
-			if (context.christmasCoast && ['adults', 'children'].includes(name)) return;
+			if (context.christmasCoast && name === 'adults') return;
 			const value = selectedLabel(form, name);
 			if (value) lines.push(optionalLabels[name] + ': ' + value + '.');
 		});
+		const ages = data.getAll('child_ages[]').map((age) => safeText(age, 2));
+		if (ages.length) lines.push('Children’s ages on departure: ' + ages.join(', ') + '.');
 		if (context.christmasCoast) {
 			const activities = selectedLabel(form, 'family_activities', 300);
 			if (activities) lines.push('Family activities: ' + activities + '.');
@@ -499,7 +505,7 @@
 			payload.travelers = Number(data.get('adults')) + Number(data.get('children'));
 			payload.family_activities = safeText(data.get('family_activities'), 300);
 		}
-		if ((root.dataset.hksAmboseliDates ?? root.dataset.hksJamhuriDates) !== undefined) {
+		if (form.elements.children) {
 			payload.child_ages = data.getAll('child_ages[]');
 		}
 

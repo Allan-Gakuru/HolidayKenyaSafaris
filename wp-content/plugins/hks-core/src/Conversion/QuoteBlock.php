@@ -140,20 +140,16 @@ final class QuoteBlock {
 								<?php endif; ?>
 								<?php if ( $christmas ) : ?>
 									<?php self::text_input( $instance_id, 'adults', __( 'Number of adults', 'hks-core' ), 'number', 'off', true, '', '1', '99' ); ?>
-									<?php self::text_input( $instance_id, 'children', __( 'Number of children (under 13)', 'hks-core' ), 'number', 'off', true, __( '0 if none', 'hks-core' ), '0', '99' ); ?>
-								<?php elseif ( $amboseli ) : ?>
-									<?php self::text_input( $instance_id, 'travelers', __( 'Total travellers (adults and children)', 'hks-core' ), 'number', 'off', true, '', '1', '99' ); ?>
-									<?php self::text_input( $instance_id, 'children', __( 'Number of children (optional)', 'hks-core' ), 'number', 'off', false, '', '0', '99' ); ?>
 								<?php else : ?>
-									<?php self::text_input( $instance_id, 'travelers', __( 'Number of travelers', 'hks-core' ), 'number', 'off', true, '', '1', $is_group_context ? '999' : '99' ); ?>
+									<?php self::text_input( $instance_id, 'travelers', __( 'Total travellers (adults and children)', 'hks-core' ), 'number', 'off', true, '', '1', $is_group_context ? '999' : '99' ); ?>
 								<?php endif; ?>
+								<?php self::text_input( $instance_id, 'children', __( 'Number of children (optional)', 'hks-core' ), 'number', 'off', false, '', '0', '99' ); ?>
 							</div>
 
-							<?php if ( $amboseli ) : ?>
-								<fieldset class="hks-amboseli-child-ages" data-hks-child-ages hidden disabled>
+								<fieldset class="hks-inquiry__child-ages<?php echo $amboseli ? ' hks-amboseli-child-ages' : ''; ?>" data-hks-child-ages hidden disabled>
 									<legend><?php esc_html_e( 'Ages of the children', 'hks-core' ); ?></legend>
 									<p id="<?php echo esc_attr( $instance_id ); ?>-age-hint"><?php
-										echo esc_html( $context['departure_label'] ? sprintf(
+										echo esc_html( ! empty( $context['departure_label'] ) ? sprintf(
 											/* translators: %s: campaign departure date. */
 											__( 'Enter their ages on %s. Use 0 for a child under one.', 'hks-core' ),
 											$context['departure_label']
@@ -161,6 +157,7 @@ final class QuoteBlock {
 										?></p>
 									<div class="hks-inquiry__grid" data-hks-age-fields></div>
 								</fieldset>
+							<?php if ( $amboseli ) : ?>
 								<div class="hks-inquiry__grid">
 									<?php self::select_input( $instance_id, 'accommodation_preference', __( 'Choose your accommodation', 'hks-core' ), AmboseliCampaign::accommodation_preferences(), true, __( 'Tell us which stay you prefer. We’ll confirm the property, room type and total before you pay.', 'hks-core' ) ); ?>
 									<?php self::select_input( $instance_id, 'vehicle_preference', __( 'Which safari would you prefer?', 'hks-core' ), AmboseliCampaign::safari_types(), true, __( '(Joining is shared. Private is for your party.)', 'hks-core' ) ); ?>
@@ -421,7 +418,6 @@ final class QuoteBlock {
 
 				<?php if ( in_array( 'adults_children', $optional_questions, true ) ) : ?>
 					<?php self::text_input( $instance_id, 'adults', __( 'Adults', 'hks-core' ), 'number', 'off', false, '', '0', '99' ); ?>
-					<?php self::text_input( $instance_id, 'children', __( 'Children', 'hks-core' ), 'number', 'off', false, '', '0', '99' ); ?>
 				<?php endif; ?>
 
 				<?php if ( in_array( 'residency', $optional_questions, true ) ) : ?>
