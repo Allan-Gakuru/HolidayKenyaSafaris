@@ -25,6 +25,7 @@ final class AmboseliCampaign implements Module {
 
 	public function register() {
 		add_action( 'admin_init', array( $this, 'ensure_christmas_draft' ) );
+		add_action( 'admin_init', array( $this, 'update_christmas_departure' ) );
 		add_action( 'admin_init', array( $this, 'ensure_new_years_draft' ) );
 		add_action( 'admin_init', array( $this, 'ensure_four_day_drafts' ) );
 		foreach ( array( 'hks_linked_tour', 'hks_navigation_mode' ) as $name ) {
@@ -41,8 +42,30 @@ final class AmboseliCampaign implements Module {
 			self::CHRISTMAS_SLUG,
 			'Christmas Amboseli Safari',
 			'Wake up beneath Kilimanjaro this Christmas.',
-			self::offer_fields( '20261224', '20261220', 44500 )
+			self::offer_fields( '20261225', '20261220', 44500 )
 		);
+	}
+
+	/** Apply the client's 25–27 December revision once to the existing three-day offer. */
+	public function update_christmas_departure(): void {
+		$revision = 'hks_christmas_amboseli_departure_20261225';
+		$post_id = (int) get_option( self::CHRISTMAS_OPTION );
+		if ( ! current_user_can( 'manage_options' ) || get_option( $revision ) || ! self::has_marker( $post_id, self::CHRISTMAS_MARKER ) ) {
+			return;
+		}
+		if ( '20261225' !== get_post_meta( $post_id, self::DEPARTURE_FIELD, true ) ) {
+			$result = wp_update_post( array(
+				'ID' => $post_id,
+				'meta_input' => array(
+					self::DEPARTURE_FIELD => '20261225',
+					'_' . self::DEPARTURE_FIELD => 'field_' . self::DEPARTURE_FIELD,
+				),
+			), true );
+			if ( ! $result || is_wp_error( $result ) ) {
+				return;
+			}
+		}
+		update_option( $revision, true, false );
 	}
 
 	public function ensure_new_years_draft(): void {

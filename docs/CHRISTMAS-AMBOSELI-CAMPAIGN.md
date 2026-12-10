@@ -25,7 +25,7 @@ Run `php -f tools/test_amboseli_four_day_wp.php <isolated wp-load.php>` for seed
 
 The first administrator visit after deployment creates **Christmas Amboseli Safari** as a draft under **Tours → Campaigns**. Its public path after publication is `/campaigns/christmas-amboseli-safari/`. It uses the same full-width page, camp photography, property carousel, illustrated itinerary and booking form as Jamhuri. The two campaigns use separate Campaign IDs and their own offer details.
 
-Christmas is prefilled for **24–26 December 2026**, with bookings closing on **20 December 2026** and a joining safari from **KSh 44,500 per person**.
+The three-day Christmas campaign runs **25–27 December 2026**, revised by the client on 10 December. Bookings still close on **20 December 2026**, with the joining safari from **KSh 44,500 per person**. The next administrator visit after deployment updates the existing three-day campaign's departure once, as well as supplying 25 December for new setups. Subsequent editor changes are preserved. Its page, itinerary, FAQ references, share preview and new booking requests derive the revised dates from that one field. Clear the campaign page caches after deployment. The four-day Christmas campaign remains **24–27 December**.
 
 The same administrator visit creates **New Year’s Amboseli Safari** as a separate draft at `/campaigns/new-years-amboseli-safari/`. It is prefilled for **1–3 January 2027**, with bookings closing on **28 December 2026** and a joining safari from **KSh 44,500 per person**.
 

@@ -1,5 +1,9 @@
 # Confirmed Decisions
 
+## Three-day Christmas Amboseli date revision — 2026-12-10
+
+The client changed only the three-day, two-night Christmas Amboseli Safari to **25–27 December 2026**. Its KSh 44,500 starting price and 20 December booking deadline remain. The four-day Christmas offer stays 24–27 December. A one-time administrator migration updates the existing three-day campaign departure; new setups use the revised date. The page, share metadata, itinerary, FAQ references and new booking inquiries derive their dates from this field.
+
 ## Four-day Amboseli holiday campaigns — 2026-12-10
 
 The client subsequently requested **Game Drives** without a fixed count on both four-day, three-night campaigns only. Their hero, facts, itinerary introduction and inclusions omit the earlier two-drive count. The three-day campaigns retain their existing two-game-drive wording.

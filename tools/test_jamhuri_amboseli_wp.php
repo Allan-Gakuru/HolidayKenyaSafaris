@@ -111,14 +111,27 @@ try {
 }
 
 ( new AmboseliCampaign() )->ensure_christmas_draft();
+( new AmboseliCampaign() )->update_christmas_departure();
 $christmas = (int) get_option( 'hks_christmas_amboseli_campaign' );
 check_jamhuri( AmboseliCampaign::is_christmas( $christmas ) && $campaign !== $christmas, 'Christmas has a separate standalone record.' );
 check_jamhuri( 'draft' === get_post_status( $christmas ) && '' === get_post_meta( $christmas, 'hks_linked_tour', true ), 'Christmas starts as a separate draft with no linked Tour.' );
 
+$four_day = (int) get_option( 'hks_christmas_amboseli_four_day_campaign' );
+$four_day_departure = get_post_meta( $four_day, AmboseliCampaign::DEPARTURE_FIELD, true );
+delete_option( 'hks_christmas_amboseli_departure_20261225' );
+update_post_meta( $christmas, AmboseliCampaign::DEPARTURE_FIELD, '20261224' );
+( new AmboseliCampaign() )->update_christmas_departure();
+check_jamhuri( '20261225' === get_post_meta( $christmas, AmboseliCampaign::DEPARTURE_FIELD, true ), 'The one-time revision updates the existing three-day record.' );
+check_jamhuri( $four_day_departure === get_post_meta( $four_day, AmboseliCampaign::DEPARTURE_FIELD, true ), 'The date revision leaves the four-day offer alone.' );
+update_post_meta( $christmas, AmboseliCampaign::DEPARTURE_FIELD, '20261226' );
+( new AmboseliCampaign() )->update_christmas_departure();
+check_jamhuri( '20261226' === get_post_meta( $christmas, AmboseliCampaign::DEPARTURE_FIELD, true ), 'Later editor changes survive repeated administrator visits.' );
+update_post_meta( $christmas, AmboseliCampaign::DEPARTURE_FIELD, '20261225' );
+
 $departure = get_post_meta( $christmas, AmboseliCampaign::DEPARTURE_FIELD, true );
 $deadline = get_post_meta( $christmas, AmboseliCampaign::DEADLINE_FIELD, true );
 $price = get_post_meta( $christmas, 'hks_campaign_from_price_ksh', true );
-check_jamhuri( '24–26 December 2026' === AmboseliCampaign::configuration( $christmas )['dates_label'], 'The draft has the confirmed Christmas trip dates.' );
+check_jamhuri( '25–27 December 2026' === AmboseliCampaign::configuration( $christmas )['dates_label'], 'The draft has the revised Christmas trip dates.' );
 check_jamhuri( '2026-12-20' === AmboseliCampaign::configuration( $christmas )['deadline']->format( 'Y-m-d' ), 'The draft has the confirmed deadline.' );
 check_jamhuri( 44500 === (int) $price, 'The draft has the confirmed Christmas starting price.' );
 $test_date = '2026-12-21';
@@ -130,7 +143,7 @@ try {
 	wp_update_post( array( 'ID' => $christmas, 'post_status' => 'publish' ) );
 	check_jamhuri( 'draft' === get_post_status( $christmas ), 'Publication is blocked when a fixed departure is missing.' );
 
-	update_field( 'field_' . AmboseliCampaign::DEPARTURE_FIELD, '20261224', $christmas );
+	update_field( 'field_' . AmboseliCampaign::DEPARTURE_FIELD, '20261225', $christmas );
 	update_field( 'field_' . AmboseliCampaign::DEADLINE_FIELD, '20261226', $christmas );
 	wp_update_post( array( 'ID' => $christmas, 'post_status' => 'publish' ) );
 	check_jamhuri( 'draft' === get_post_status( $christmas ), 'A deadline after departure blocks publication.' );
@@ -155,11 +168,11 @@ try {
 	check_jamhuri( 'Christmas Amboseli Safari' === $result->get_data()['package_label'], 'Christmas requests return their own package label.' );
 	$inquiry_id = (int) substr( $result->get_data()['reference'], 4 );
 	check_jamhuri( $christmas === (int) get_post_meta( $inquiry_id, '_hks_inquiry_campaign_id', true ), 'The request belongs to Christmas.' );
-	check_jamhuri( '24–26 December 2026' === get_post_meta( $inquiry_id, '_hks_inquiry_fixed_trip_dates', true ), 'The server records the Christmas dates instead of a posted preference.' );
+	check_jamhuri( '25–27 December 2026' === get_post_meta( $inquiry_id, '_hks_inquiry_fixed_trip_dates', true ), 'The server records the revised Christmas dates instead of a posted preference.' );
 	check_jamhuri( 'Kibo Safari Camp' === get_post_meta( $inquiry_id, '_hks_inquiry_accommodation_preference', true ), 'Christmas records the same accommodation choices.' );
 	InquiryNotification::send_saved( $inquiry_id );
 	$body = $mail[0]['message'] ?? '';
-	check_jamhuri( str_contains( $body, 'Christmas Amboseli Safari' ) && str_contains( $body, '24–26 December 2026' ), 'The background email names the Christmas package and dates.' );
+	check_jamhuri( str_contains( $body, 'Christmas Amboseli Safari' ) && str_contains( $body, '25–27 December 2026' ), 'The background email names the Christmas package and revised dates.' );
 	echo "Christmas Amboseli integration checks passed.\n";
 } finally {
 	if ( $inquiry_id ) {
