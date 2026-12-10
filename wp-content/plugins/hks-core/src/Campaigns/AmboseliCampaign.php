@@ -10,16 +10,23 @@ defined( 'ABSPATH' ) || exit;
 final class AmboseliCampaign implements Module {
 	public const CHRISTMAS_SLUG = 'christmas-amboseli-safari';
 	public const NEW_YEARS_SLUG = 'new-years-amboseli-safari';
+	public const CHRISTMAS_FOUR_DAY_SLUG = 'christmas-amboseli-safari-4-days';
+	public const NEW_YEARS_FOUR_DAY_SLUG = 'new-years-amboseli-safari-4-days';
 	public const DEPARTURE_FIELD = 'hks_amboseli_departure';
 	public const DEADLINE_FIELD = 'hks_amboseli_booking_deadline';
 	private const CHRISTMAS_OPTION = 'hks_christmas_amboseli_campaign';
 	private const CHRISTMAS_MARKER = '_hks_christmas_amboseli';
 	private const NEW_YEARS_OPTION = 'hks_new_years_amboseli_campaign';
 	private const NEW_YEARS_MARKER = '_hks_new_years_amboseli';
+	private const CHRISTMAS_FOUR_DAY_OPTION = 'hks_christmas_amboseli_four_day_campaign';
+	private const CHRISTMAS_FOUR_DAY_MARKER = '_hks_christmas_amboseli_four_day';
+	private const NEW_YEARS_FOUR_DAY_OPTION = 'hks_new_years_amboseli_four_day_campaign';
+	private const NEW_YEARS_FOUR_DAY_MARKER = '_hks_new_years_amboseli_four_day';
 
 	public function register() {
 		add_action( 'admin_init', array( $this, 'ensure_christmas_draft' ) );
 		add_action( 'admin_init', array( $this, 'ensure_new_years_draft' ) );
+		add_action( 'admin_init', array( $this, 'ensure_four_day_drafts' ) );
 		foreach ( array( 'hks_linked_tour', 'hks_navigation_mode' ) as $name ) {
 			add_filter( 'acf/prepare_field/name=' . $name, array( $this, 'hide_inapplicable_field' ) );
 		}
@@ -47,6 +54,29 @@ final class AmboseliCampaign implements Module {
 			'Start the year beneath Kilimanjaro.',
 			self::offer_fields( '20270101', '20261228', 44500 )
 		);
+	}
+
+	public function ensure_four_day_drafts(): void {
+		self::ensure_draft(
+			self::CHRISTMAS_FOUR_DAY_OPTION,
+			self::CHRISTMAS_FOUR_DAY_MARKER,
+			self::CHRISTMAS_FOUR_DAY_SLUG,
+			'4-Day Christmas Amboseli Safari',
+			'Wake up beneath Kilimanjaro this Christmas.',
+			self::offer_fields( '20261224', '20261220', 49500 )
+		);
+		self::ensure_draft(
+			self::NEW_YEARS_FOUR_DAY_OPTION,
+			self::NEW_YEARS_FOUR_DAY_MARKER,
+			self::NEW_YEARS_FOUR_DAY_SLUG,
+			'4-Day New Year’s Amboseli Safari',
+			'Welcome the New Year beneath Kilimanjaro.',
+			self::offer_fields( '20261231', '20261228', 49500 )
+		);
+	}
+
+	private static function holiday_options(): array {
+		return array( self::CHRISTMAS_OPTION, self::CHRISTMAS_FOUR_DAY_OPTION, self::NEW_YEARS_OPTION, self::NEW_YEARS_FOUR_DAY_OPTION );
 	}
 
 	private static function offer_fields( string $departure, string $deadline, int $price ): array {
@@ -107,11 +137,11 @@ final class AmboseliCampaign implements Module {
 	}
 
 	public static function is_christmas( $post_id ): bool {
-		return self::has_marker( $post_id, self::CHRISTMAS_MARKER );
+		return self::has_marker( $post_id, self::CHRISTMAS_MARKER ) || self::has_marker( $post_id, self::CHRISTMAS_FOUR_DAY_MARKER );
 	}
 
 	public static function is_new_years( $post_id ): bool {
-		return self::has_marker( $post_id, self::NEW_YEARS_MARKER );
+		return self::has_marker( $post_id, self::NEW_YEARS_MARKER ) || self::has_marker( $post_id, self::NEW_YEARS_FOUR_DAY_MARKER );
 	}
 
 	private static function has_marker( $post_id, string $marker ): bool {
@@ -120,16 +150,17 @@ final class AmboseliCampaign implements Module {
 	}
 
 	public static function configuration( int $post_id ): array {
+		$four_day = self::has_marker( $post_id, self::CHRISTMAS_FOUR_DAY_MARKER ) || self::has_marker( $post_id, self::NEW_YEARS_FOUR_DAY_MARKER );
 		$labels = match ( true ) {
 			self::is_new_years( $post_id ) => array(
 				'occasion'   => 'the New Year',
-				'slug'       => self::NEW_YEARS_SLUG,
+				'slug'       => $four_day ? self::NEW_YEARS_FOUR_DAY_SLUG : self::NEW_YEARS_SLUG,
 				'cta_label'  => __( 'Book my New Year’s Safari', 'hks-core' ),
 				'form_title' => __( 'Book your New Year’s Safari', 'hks-core' ),
 			),
 			self::is_christmas( $post_id ) => array(
 				'occasion'   => 'Christmas',
-				'slug'       => self::CHRISTMAS_SLUG,
+				'slug'       => $four_day ? self::CHRISTMAS_FOUR_DAY_SLUG : self::CHRISTMAS_SLUG,
 				'cta_label'  => __( 'Book my Christmas Safari', 'hks-core' ),
 				'form_title' => __( 'Book your Christmas Safari', 'hks-core' ),
 			),
@@ -142,9 +173,12 @@ final class AmboseliCampaign implements Module {
 		};
 		$editable = JamhuriAmboseli::SLUG !== $labels['slug'];
 		$departure = self::date( $editable ? get_post_meta( $post_id, self::DEPARTURE_FIELD, true ) : JamhuriAmboseli::DEPARTURE );
-		$return = $departure ? $departure->modify( '+2 days' ) : null;
+		$nights = $four_day ? 3 : 2;
+		$return = $departure ? $departure->modify( '+' . $nights . ' days' ) : null;
 
 		return $labels + array(
+			'days'        => $nights + 1,
+			'nights'      => $nights,
 			'departure'   => $departure,
 			'deadline'    => self::date( $editable ? get_post_meta( $post_id, self::DEADLINE_FIELD, true ) : JamhuriAmboseli::BOOK_BY ),
 			'dates_label' => $return ? self::date_range( $departure, $return ) : '',
@@ -198,23 +232,20 @@ final class AmboseliCampaign implements Module {
 		return self::accommodations() + array( 'help_me_choose' => __( 'Help me choose', 'hks-core' ) );
 	}
 
-	/** Find the later public departures to suggest in the campaign FAQ. */
-	public static function later_departures( ?\DateTimeImmutable $current_departure ): array {
-		if ( ! $current_departure ) {
-			return array();
-		}
+	/** Suggest public holiday alternatives, including longer stays on the same dates. */
+	public static function other_departures( int $current_post_id ): array {
 		$departures = array();
-		foreach ( array( self::CHRISTMAS_OPTION, self::NEW_YEARS_OPTION ) as $option ) {
+		foreach ( self::holiday_options() as $option ) {
 			$post_id = (int) get_option( $option );
-			if ( ! self::has_editable_dates( $post_id ) || 'publish' !== get_post_status( $post_id ) || get_post_field( 'post_password', $post_id ) ) {
+			if ( $post_id === $current_post_id || ! self::has_editable_dates( $post_id ) || 'publish' !== get_post_status( $post_id ) || get_post_field( 'post_password', $post_id ) ) {
 				continue;
 			}
 			$offer = self::configuration( $post_id );
-			if ( $offer['departure'] && $offer['departure'] > $current_departure ) {
+			if ( $offer['departure'] ) {
 				$departures[ $post_id ] = $offer;
 			}
 		}
-		uasort( $departures, static fn( $left, $right ) => $left['departure'] <=> $right['departure'] );
+		uasort( $departures, static fn( $left, $right ) => ( $left['departure'] <=> $right['departure'] ) ?: ( $left['days'] <=> $right['days'] ) );
 		return $departures;
 	}
 
@@ -250,7 +281,7 @@ final class AmboseliCampaign implements Module {
 
 	public static function date_fields(): array {
 		$locations = array();
-		foreach ( array( self::CHRISTMAS_OPTION, self::NEW_YEARS_OPTION ) as $option ) {
+		foreach ( self::holiday_options() as $option ) {
 			$post_id = (int) get_option( $option );
 			if ( self::has_editable_dates( $post_id ) ) {
 				$locations[] = array(
@@ -272,7 +303,7 @@ final class AmboseliCampaign implements Module {
 					'type' => 'date_picker',
 					'display_format' => 'j F Y',
 					'return_format' => 'Y-m-d',
-					'instructions' => __( 'Required for publication. The three-day safari returns two days after departure.', 'hks-core' ),
+					'instructions' => __( 'Required for publication. The return date follows this campaign’s three-day or four-day safari length.', 'hks-core' ),
 				),
 				array(
 					'key' => 'field_' . self::DEADLINE_FIELD,

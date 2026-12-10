@@ -78,6 +78,7 @@ final class AmboseliCampaignPage {
 
 	public static function sharing_metadata( int $post_id ): array {
 		$offer = AmboseliCampaign::configuration( $post_id );
+		$nights = 3 === $offer['nights'] ? __( 'three nights', 'hks-wayfinder' ) : __( 'two nights', 'hks-wayfinder' );
 		$price = self::starting_price( $post_id );
 		$title = get_the_title( $post_id );
 		if ( $offer['dates_label'] ) {
@@ -86,8 +87,8 @@ final class AmboseliCampaignPage {
 		return array(
 			'title'       => $title,
 			'description' => $price
-				? sprintf( __( 'From KSh %s per person on the shared Land Cruiser safari. Nairobi return, two nights and park entry included.', 'hks-wayfinder' ), number_format_i18n( $price ) )
-				: __( 'Shared Land Cruiser safari with Nairobi return, two nights and park entry included.', 'hks-wayfinder' ),
+				? sprintf( __( 'From KSh %1$s per person on the shared Land Cruiser safari. Nairobi return, %2$s and park entry included.', 'hks-wayfinder' ), number_format_i18n( $price ), $nights )
+				: sprintf( __( 'Shared Land Cruiser safari with Nairobi return, %s and park entry included.', 'hks-wayfinder' ), $nights ),
 			'image'       => set_url_scheme( get_theme_file_uri( 'assets/jamhuri-amboseli/amboseli-elephant-herd-share.jpg' ), 'https' ),
 			'image_alt'   => __( 'A herd of African elephants in Amboseli National Park, Kenya', 'hks-wayfinder' ),
 		);
@@ -105,7 +106,10 @@ final class AmboseliCampaignPage {
 		$occasion = $offer['occasion'];
 		$deadline = $offer['deadline'];
 		$dates_label = $offer['dates_label'];
-		$later_departures = AmboseliCampaign::later_departures( $offer['departure'] );
+		$other_departures = AmboseliCampaign::other_departures( $post_id );
+		$four_day = 4 === $offer['days'];
+		$days_word = $four_day ? 'four' : 'three';
+		$nights_word = $four_day ? 'three' : 'two';
 		$middle_day = $offer['departure'] ? $offer['departure']->modify( '+1 day' ) : null;
 		$middle_heading = 'Jamhuri' === $occasion || ( $middle_day && '12-25' === $middle_day->format( 'm-d' ) )
 			? $occasion . ' in elephant country' : 'A day in elephant country';
@@ -113,8 +117,11 @@ final class AmboseliCampaignPage {
 		$days = array(
 			array( 'Nairobi to Amboseli', 'Leave Nairobi in a Land Cruiser and settle into your camp or lodge in Amboseli.', 'day-arrival', 'The entrance to Amboseli National Park' ),
 			array( $middle_heading, 'Spend ' . $occasion . ' in Amboseli, with the park’s open plains and a comfortable stay to come back to.', 'day-elephants', 'An elephant herd beneath Kilimanjaro in Amboseli' ),
-			array( 'Back to Nairobi', 'Check out after your second night and travel back to Nairobi in your Land Cruiser.', 'day-return', 'A dirt road across the Amboseli landscape' ),
 		);
+		if ( $four_day ) {
+			$days[] = array( 'Time at your Amboseli stay', 'Take time to enjoy your camp or lodge, with full-board meals and a third night in Amboseli.', 'stay-kibo', 'Tented accommodation at Kibo Safari Camp' );
+		}
+		$days[] = array( 'Back to Nairobi', 'Check out after your ' . ( $four_day ? 'third' : 'second' ) . ' night and travel back to Nairobi in your Land Cruiser.', 'day-return', 'A dirt road across the Amboseli landscape' );
 		$stays = array(
 			'kilima' => array( 'Rooms or safari tents.', 'Take time out on a private veranda between drives, with places to sit out and take in the landscape.', 'A safari tent at Kilima Safari Camp' ),
 			'sopa' => array( 'A classic lodge with a pool.', 'Settle into the foothills of Kilimanjaro and linger over a meal on the outdoor terrace.', 'A guest room at Amboseli Sopa Lodge' ),
@@ -148,7 +155,7 @@ final class AmboseliCampaignPage {
 						<div class="hero-inner">
 							<h1 id="trip-title"><?php echo esc_html( $headline ); ?></h1>
 							<?php if ( $subhead ) : ?><p class="hero-hook"><?php echo esc_html( $subhead ); ?></p><?php endif; ?>
-							<p class="hero-description">Two nights away together, two game drives and Nairobi return in a shared Land Cruiser.</p>
+							<p class="hero-description"><?php echo esc_html( ucfirst( $nights_word ) ); ?> nights away together, two game drives and Nairobi return in a shared Land Cruiser.</p>
 							<?php if ( $dates_label ) : ?><p class="trip-dates"><?php echo esc_html( $dates_label ); ?></p><?php endif; ?>
 							<?php if ( $price ) : ?><?php self::price( $price ); ?><?php endif; ?>
 							<div class="hero-actions">
@@ -164,7 +171,7 @@ final class AmboseliCampaignPage {
 
 				<div class="trip-facts">
 					<ul class="shell fact-list" aria-label="Trip highlights">
-						<li><strong>3 days</strong><span>2 nights in Amboseli</span></li>
+						<li><strong><?php echo esc_html( $offer['days'] ); ?> days</strong><span><?php echo esc_html( $offer['nights'] ); ?> nights in Amboseli</span></li>
 						<li><strong>Nairobi return</strong><span>Land Cruiser transport</span></li>
 						<li><strong>2 game drives</strong><span>Amboseli National Park</span></li>
 						<li><strong>Park fees included</strong><span>Full-board meals</span></li>
@@ -184,14 +191,15 @@ final class AmboseliCampaignPage {
 				<section class="section itinerary" aria-labelledby="itinerary-title">
 					<div class="shell">
 						<div class="section-heading">
-							<h2 id="itinerary-title">Your three days in Amboseli</h2>
+							<h2 id="itinerary-title">Your <?php echo esc_html( $days_word ); ?> days in Amboseli</h2>
 							<p>Two game drives and a complimentary Maasai village visit are included across the trip.</p>
 						</div>
-						<ol class="route">
+						<ol class="route<?php echo $four_day ? ' route-four-days' : ''; ?>">
 							<?php foreach ( $days as $index => list( $heading, $description, $image, $alt ) ) : ?>
 								<?php $day = $offer['departure'] ? $offer['departure']->modify( '+' . $index . ' days' ) : null; ?>
+								<?php $stay_image = 'stay-kibo' === $image; ?>
 								<li>
-									<img src="<?php echo esc_url( self::media_url( $image ) ); ?>" srcset="<?php echo esc_url( self::media_url( $image . '-small' ) ); ?> 240w, <?php echo esc_url( self::media_url( $image ) ); ?> 640w" sizes="(max-width: 45.99rem) 88px, 32vw" width="640" height="400" alt="<?php echo esc_attr( $alt ); ?>" loading="lazy" decoding="async">
+									<img src="<?php echo esc_url( self::media_url( $image ) ); ?>" srcset="<?php echo esc_url( self::media_url( $image . ( $stay_image ? '-560' : '-small' ) ) ); ?> <?php echo $stay_image ? '560w' : '240w'; ?>, <?php echo esc_url( self::media_url( $image ) ); ?> <?php echo $stay_image ? '720w' : '640w'; ?>" sizes="<?php echo $four_day ? '(max-width: 45.99rem) 88px, (min-width: 70rem) 24vw, 46vw' : '(max-width: 45.99rem) 88px, 32vw'; ?>" width="<?php echo $stay_image ? '720' : '640'; ?>" height="<?php echo $stay_image ? '450' : '400'; ?>" alt="<?php echo esc_attr( $alt ); ?>" loading="lazy" decoding="async">
 									<div>
 									<?php if ( $day ) : ?>
 										<time datetime="<?php echo esc_attr( $day->format( 'Y-m-d' ) ); ?>"><?php echo esc_html( $day->format( 'l, j F' ) ); ?></time>
@@ -212,7 +220,7 @@ final class AmboseliCampaignPage {
 						<div class="section-heading stay-heading">
 							<div>
 								<h2 id="stay-title">Where will I sleep?</h2>
-								<p>Spend two nights with full-board meals at one of these Amboseli stays.</p>
+								<p>Spend <?php echo esc_html( $nights_word ); ?> nights with full-board meals at one of these Amboseli stays.</p>
 							</div>
 							<div class="stay-controls" hidden>
 								<span class="stay-browse"><?php esc_html_e( 'Browse all three stays', 'hks-wayfinder' ); ?></span>
@@ -248,8 +256,8 @@ final class AmboseliCampaignPage {
 						</div>
 						<div class="offer-details">
 							<ul class="inclusions">
-								<li>Three days of Land Cruiser transport, Nairobi return</li>
-								<li>Two nights at Kilima Safari Camp, Amboseli Sopa Lodge or Kibo Safari Camp</li>
+								<li><?php echo esc_html( ucfirst( $days_word ) ); ?> days of Land Cruiser transport, Nairobi return</li>
+								<li><?php echo esc_html( ucfirst( $nights_word ) ); ?> nights at Kilima Safari Camp, Amboseli Sopa Lodge or Kibo Safari Camp</li>
 								<li>Full-board meals</li>
 								<li>Two game drives in Amboseli National Park</li>
 								<li>Amboseli National Park entry fees</li>
@@ -281,12 +289,12 @@ final class AmboseliCampaignPage {
 							<details><summary>How does the joining safari work?</summary><p>You’ll travel with other guests in the Land Cruiser. The safari starts and ends in Nairobi.</p></details>
 							<details><summary>How is my accommodation confirmed?</summary><p>Choose your preferred stay when you book. We’ll confirm the property, room type and total price with you before payment.</p></details>
 							<details><summary>What if I’m travelling with children?</summary><p>Include their number and ages so we can confirm room arrangements and pricing for your party.</p></details>
-							<?php if ( $later_departures ) : ?>
+							<?php if ( $other_departures ) : ?>
 								<details>
-									<summary><?php esc_html_e( 'Can I go on a later Amboseli departure?', 'hks-wayfinder' ); ?></summary>
+									<summary><?php esc_html_e( 'Are there other Amboseli holiday options?', 'hks-wayfinder' ); ?></summary>
 									<ul class="faq-departures">
-										<?php foreach ( $later_departures as $departure_id => $departure ) : ?>
-											<li><a href="<?php echo esc_url( get_permalink( $departure_id ) ); ?>"><?php echo esc_html( get_the_title( $departure_id ) ); ?></a> <span><?php echo esc_html( $departure['dates_label'] ); ?></span></li>
+										<?php foreach ( $other_departures as $departure_id => $departure ) : ?>
+											<li><a href="<?php echo esc_url( get_permalink( $departure_id ) ); ?>"><?php echo esc_html( get_the_title( $departure_id ) ); ?></a> <span><?php echo esc_html( $departure['dates_label'] . ' · ' . $departure['days'] . ' days, ' . $departure['nights'] . ' nights' ); ?></span></li>
 										<?php endforeach; ?>
 									</ul>
 								</details>

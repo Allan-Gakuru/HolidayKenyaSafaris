@@ -1,5 +1,9 @@
 # Confirmed Decisions
 
+## Four-day Amboseli holiday campaigns — 2026-12-10
+
+The client requested additional standalone **4-Day Christmas Amboseli Safari** and **4-Day New Year’s Amboseli Safari** pages, each for four days and three nights from KSh 49,500 per person. Christmas runs 24–27 December 2026. The client corrected the New Year dates to **31 December 2026–3 January 2027**. The existing 20 December and 28 December booking deadlines are reused respectively. The same properties, full-board meals, two game drives, park entry, daily bottled water, Maasai village visit and exclusions apply, with transport and accommodation extended to four days and three nights. The older campaigns’ FAQs link to the published alternatives, including departures on the same date or beginning on New Year’s Eve. The three-day campaigns retain their own dates and prices. See [setup and verification](docs/CHRISTMAS-AMBOSELI-CAMPAIGN.md).
+
 ## Children in every quote request — 2026-12-09
 
 Every shared quote form now includes one optional child count and asks for each child's age on departure when children are entered. This applies to Tours, Campaigns, article quote dialogs and Group Travel. Ages accept whole years from 0 to 17, using 0 for infants. These are inquiry answers, not child-pricing rules. Counts and ages appear in the reviewed message, private inquiry and team notification. The Christmas coast Campaign's separate required **Number of children (under 13)** field is removed and replaced by the same shared optional count and ages; its adult count remains required. No new script bundle, library or network request is added.

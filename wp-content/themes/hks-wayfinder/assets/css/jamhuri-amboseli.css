@@ -277,6 +277,7 @@ details p { padding-bottom: 1rem; color: var(--muted); font-size: .9rem; }
   :root { --header-height: 4.75rem; }
   .editorial-grid { grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); }
   .route { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.3rem, 3.3vw, 3rem); }
+  .route-four-days { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .route li { grid-template-columns: minmax(0, 1fr); padding-top: 0; border-top: 0; }
   .route img { width: 100%; height: auto; aspect-ratio: 8 / 5; }
   .stays { grid-auto-columns: minmax(19rem, 1fr); gap: 1.3rem; }
@@ -307,4 +308,8 @@ details p { padding-bottom: 1rem; color: var(--muted); font-size: .9rem; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .button { transition: none; }
+}
+
+@media (min-width: 70rem) {
+  .route-four-days { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

@@ -1,5 +1,28 @@
 # Christmas and New Year’s Amboseli safaris
 
+## Four-day alternatives — 10 December 2026
+
+The next administrator visit after deploying the code also creates two independent drafts under **Tours → Campaigns**:
+
+| Campaign | Public path after publication | Travel dates | Starting price per person | Booking deadline |
+| --- | --- | --- | --- | --- |
+| 4-Day Christmas Amboseli Safari | `/campaigns/christmas-amboseli-safari-4-days/` | 24–27 December 2026 | KSh 49,500 | 20 December 2026 |
+| 4-Day New Year’s Amboseli Safari | `/campaigns/new-years-amboseli-safari-4-days/` | 31 December 2026–3 January 2027 | KSh 49,500 | 28 December 2026 |
+
+The client corrected New Year to start on **31 December**, rather than 1 January. Each new campaign has its own editable starting price, departure and booking deadline. Its return is calculated three days after departure. The original three-day offers below remain independent and return two days after departure. Repeated setup preserves editorial changes.
+
+The longer offers include four days of Nairobi-return Land Cruiser transport and three nights at the same three property options, with full-board meals, **two** game drives, park entry, a complimentary Maasai village visit and one litre of bottled water per person per day. The exclusions are unchanged. The added itinerary day describes time at the accommodation and does not promise additional game drives or activities.
+
+Both variants reuse the existing sticky header, hero, accommodation carousel and selection, children and ages, reviewed booking message, private inquiry and background notification. The campaign's own four-day dates and ID flow through the form, saved inquiry, team notification, WhatsApp/email handoff and share metadata. No Tour is created or linked.
+
+After reviewing and publishing the two drafts, purge all five campaign page caches. Every older Amboseli campaign's **Good to know → Are there other Amboseli holiday options?** FAQ links to both longer offers. The links identify dates and duration, omit the current page, and exclude draft, password-protected or dateless alternatives. They include stays with the same departure date and New Year's Eve, which starts before the original 1 January trip.
+
+The new pages use the same existing JavaScript files and optimized assets. The fourth itinerary image reuses the existing Kibo image and responsive size. Mobile itinerary images remain 88-pixel thumbnails; the four-day itinerary has two columns on tablet and four on wide desktop.
+
+Run `php -f tools/test_amboseli_four_day_wp.php <isolated wp-load.php>` for seed identity, dates, prices, preservation of editor changes, publication rules, share metadata, private save, child ages, team notification and FAQ publication checks. The script restores original statuses and prices and removes its test inquiries. The existing three-day integration suite remains `tools/test_jamhuri_amboseli_wp.php`.
+
+## Original three-day departures
+
 The first administrator visit after deployment creates **Christmas Amboseli Safari** as a draft under **Tours → Campaigns**. Its public path after publication is `/campaigns/christmas-amboseli-safari/`. It uses the same full-width page, camp photography, property carousel, illustrated itinerary and booking form as Jamhuri. The two campaigns use separate Campaign IDs and their own offer details.
 
 Christmas is prefilled for **24–26 December 2026**, with bookings closing on **20 December 2026** and a joining safari from **KSh 44,500 per person**.
