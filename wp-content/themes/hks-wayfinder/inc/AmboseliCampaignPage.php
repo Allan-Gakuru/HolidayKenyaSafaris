@@ -155,7 +155,7 @@ final class AmboseliCampaignPage {
 						<div class="hero-inner">
 							<h1 id="trip-title"><?php echo esc_html( $headline ); ?></h1>
 							<?php if ( $subhead ) : ?><p class="hero-hook"><?php echo esc_html( $subhead ); ?></p><?php endif; ?>
-							<p class="hero-description"><?php echo esc_html( ucfirst( $nights_word ) ); ?> nights away together, two game drives and Nairobi return in a shared Land Cruiser.</p>
+							<p class="hero-description"><?php echo esc_html( ucfirst( $nights_word ) ); ?> nights away together, <?php echo $four_day ? 'game drives' : 'two game drives'; ?> and Nairobi return in a shared Land Cruiser.</p>
 							<?php if ( $dates_label ) : ?><p class="trip-dates"><?php echo esc_html( $dates_label ); ?></p><?php endif; ?>
 							<?php if ( $price ) : ?><?php self::price( $price ); ?><?php endif; ?>
 							<div class="hero-actions">
@@ -173,7 +173,7 @@ final class AmboseliCampaignPage {
 					<ul class="shell fact-list" aria-label="Trip highlights">
 						<li><strong><?php echo esc_html( $offer['days'] ); ?> days</strong><span><?php echo esc_html( $offer['nights'] ); ?> nights in Amboseli</span></li>
 						<li><strong>Nairobi return</strong><span>Land Cruiser transport</span></li>
-						<li><strong>2 game drives</strong><span>Amboseli National Park</span></li>
+						<li><strong><?php echo $four_day ? 'Game Drives' : '2 game drives'; ?></strong><span>Amboseli National Park</span></li>
 						<li><strong>Park fees included</strong><span>Full-board meals</span></li>
 					</ul>
 				</div>
@@ -192,7 +192,7 @@ final class AmboseliCampaignPage {
 					<div class="shell">
 						<div class="section-heading">
 							<h2 id="itinerary-title">Your <?php echo esc_html( $days_word ); ?> days in Amboseli</h2>
-							<p>Two game drives and a complimentary Maasai village visit are included across the trip.</p>
+							<p><?php echo $four_day ? 'Game Drives' : 'Two game drives'; ?> and a complimentary Maasai village visit are included across the trip.</p>
 						</div>
 						<ol class="route<?php echo $four_day ? ' route-four-days' : ''; ?>">
 							<?php foreach ( $days as $index => list( $heading, $description, $image, $alt ) ) : ?>
@@ -259,7 +259,7 @@ final class AmboseliCampaignPage {
 								<li><?php echo esc_html( ucfirst( $days_word ) ); ?> days of Land Cruiser transport, Nairobi return</li>
 								<li><?php echo esc_html( ucfirst( $nights_word ) ); ?> nights at Kilima Safari Camp, Amboseli Sopa Lodge or Kibo Safari Camp</li>
 								<li>Full-board meals</li>
-								<li>Two game drives in Amboseli National Park</li>
+								<li><?php echo $four_day ? 'Game Drives' : 'Two game drives'; ?> in Amboseli National Park</li>
 								<li>Amboseli National Park entry fees</li>
 								<li>Complimentary Maasai village visit</li>
 								<li>One litre of bottled mineral water per person, per day</li>

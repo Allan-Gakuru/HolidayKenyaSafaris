@@ -11,7 +11,7 @@ The next administrator visit after deploying the code also creates two independe
 
 The client corrected New Year to start on **31 December**, rather than 1 January. Each new campaign has its own editable starting price, departure and booking deadline. Its return is calculated three days after departure. The original three-day offers below remain independent and return two days after departure. Repeated setup preserves editorial changes.
 
-The longer offers include four days of Nairobi-return Land Cruiser transport and three nights at the same three property options, with full-board meals, **two** game drives, park entry, a complimentary Maasai village visit and one litre of bottled water per person per day. The exclusions are unchanged. The added itinerary day describes time at the accommodation and does not promise additional game drives or activities.
+The longer offers include four days of Nairobi-return Land Cruiser transport and three nights at the same three property options, with full-board meals, **Game Drives**, park entry, a complimentary Maasai village visit and one litre of bottled water per person per day. On 10 December the client removed the fixed two-drive count from both four-day campaigns only. The three-day campaigns retain their two-game-drive wording. The exclusions are unchanged. The added itinerary day describes time at the accommodation.
 
 Both variants reuse the existing sticky header, hero, accommodation carousel and selection, children and ages, reviewed booking message, private inquiry and background notification. The campaign's own four-day dates and ID flow through the form, saved inquiry, team notification, WhatsApp/email handoff and share metadata. No Tour is created or linked.
 

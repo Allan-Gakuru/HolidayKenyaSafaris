@@ -2,6 +2,8 @@
 
 ## Four-day Amboseli holiday campaigns — 2026-12-10
 
+The client subsequently requested **Game Drives** without a fixed count on both four-day, three-night campaigns only. Their hero, facts, itinerary introduction and inclusions omit the earlier two-drive count. The three-day campaigns retain their existing two-game-drive wording.
+
 The client requested additional standalone **4-Day Christmas Amboseli Safari** and **4-Day New Year’s Amboseli Safari** pages, each for four days and three nights from KSh 49,500 per person. Christmas runs 24–27 December 2026. The client corrected the New Year dates to **31 December 2026–3 January 2027**. The existing 20 December and 28 December booking deadlines are reused respectively. The same properties, full-board meals, two game drives, park entry, daily bottled water, Maasai village visit and exclusions apply, with transport and accommodation extended to four days and three nights. The older campaigns’ FAQs link to the published alternatives, including departures on the same date or beginning on New Year’s Eve. The three-day campaigns retain their own dates and prices. See [setup and verification](docs/CHRISTMAS-AMBOSELI-CAMPAIGN.md).
 
 ## Children in every quote request — 2026-12-09
